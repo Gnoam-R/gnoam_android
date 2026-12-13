@@ -1,18 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".MainActivity">
 
-    <TextView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Hello World!"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:orientation="vertical"
+        android:padding="24dp">
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <Button
+            android:id="@+id/bt_run_blocking"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="1. runBlocking (메인 스레드 2초 멈춤)" />
+
+        <Button
+            android:id="@+id/bt_launch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="2. lifecycleScope.launch (안 멈춤)" />
+
+        <Button
+            android:id="@+id/bt_async"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="3. async/await 순차 vs 병렬" />
+
+        <Button
+            android:id="@+id/bt_with_context"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="4. withContext(Dispatchers.IO)" />
+
+        <Button
+            android:id="@+id/bt_start_ticker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="5. 취소 가능한 작업 시작" />
+
+        <Button
+            android:id="@+id/bt_cancel_ticker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="5-1. job.cancel()" />
+
+        <TextView
+            android:id="@+id/tv_log"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textSize="14sp" />
+    </LinearLayout>
+</ScrollView>

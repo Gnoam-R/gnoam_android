@@ -7,11 +7,11 @@
 
 | # | 주제 | 폴더 | 상태 |
 |---|---|---|---|
-| 01 | Handler / Looper / Message | [01-Handler-Looper](01-Handler-Looper) | 빌드됨 · README는 Phase 2 |
-| 02 | Coroutine 기초 | [02-Coroutine-Basics](02-Coroutine-Basics) | 빌드됨 · README는 Phase 2 |
-| 03 | LiveData | [03-LiveData](03-LiveData) | 빌드됨 · README는 Phase 2 |
-| 04 | ViewModel Factory (+ Retrofit/Room) | [04-ViewModel-Factory](04-ViewModel-Factory) | 빌드됨 · **미완성** (Phase 2) |
-| 05 | Kotlin Flow (+ Retrofit/Room) | [05-Kotlin-Flow](05-Kotlin-Flow) | 빌드됨 · **미완성** (Phase 2) |
+| 01 | Handler / Looper / Message | [01-Handler-Looper](01-Handler-Looper) | ✅ 완료 |
+| 02 | Coroutine 기초 | [02-Coroutine-Basics](02-Coroutine-Basics) | ✅ 완료 |
+| 03 | LiveData | [03-LiveData](03-LiveData) | ✅ 완료 |
+| 04 | ViewModel Factory (+ Retrofit/Room) | [04-ViewModel-Factory](04-ViewModel-Factory) | ✅ 완료 |
+| 05 | Kotlin Flow (+ Retrofit/Room) | [05-Kotlin-Flow](05-Kotlin-Flow) | ✅ 완료 |
 | 06 | AIDL · Bound Service · BroadcastReceiver | [06-AIDL-Service-Broadcast](06-AIDL-Service-Broadcast) | ✅ 완료 |
 | 07 | MVVM 패턴화 | — | 예정 |
 | 08 | Kotlin Flow 적용 (LiveData → StateFlow) | — | 예정 |
@@ -35,6 +35,12 @@
 
 ```bash
 cd 01-Handler-Looper && ./gradlew assembleDebug
+```
+
+단위 테스트(02~05):
+
+```bash
+cd 05-Kotlin-Flow && ./gradlew testDebugUnitTest
 ```
 
 터미널에서 빌드할 때는 `ANDROID_HOME`을 설정하거나 각 프로젝트에 `local.properties`(`sdk.dir=...`)를 둡니다. `local.properties`는 git에 올리지 않습니다.

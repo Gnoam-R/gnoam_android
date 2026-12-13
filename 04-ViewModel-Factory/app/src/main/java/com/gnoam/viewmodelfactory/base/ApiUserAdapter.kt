@@ -1,5 +1,6 @@
 package com.gnoam.viewmodelfactory.base
 
+import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -16,9 +17,9 @@ class ApiUserAdapter(
 
     class DataViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         fun bind(user: ApiUser) {
-            var textViewUserName = itemView.findViewById<TextView>(R.id.textViewUserName)
-            var textViewUserEmail = itemView.findViewById<TextView>(R.id.textViewUserName)
-            var imageViewAvatar = itemView.findViewById<ImageView>(R.id.imageViewAvatar)
+            val textViewUserName = itemView.findViewById<TextView>(R.id.textViewUserName)
+            val textViewUserEmail = itemView.findViewById<TextView>(R.id.textViewUserEmail)
+            val imageViewAvatar = itemView.findViewById<ImageView>(R.id.imageViewAvatar)
 
             textViewUserName.text = user.name
             textViewUserEmail.text = user.email
@@ -41,8 +42,10 @@ class ApiUserAdapter(
     override fun onBindViewHolder(holder: DataViewHolder, position: Int) =
         holder.bind(users[position])
 
+    @SuppressLint("NotifyDataSetChanged")
     fun addData(list: List<ApiUser>) {
         users.addAll(list)
+        notifyDataSetChanged() // 데이터만 바꾸고 알리지 않으면 화면이 갱신되지 않는다
     }
 
 }

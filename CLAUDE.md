@@ -4,7 +4,7 @@
 
 ## 규칙
 - 주제 하나 = 폴더 하나(`NN-Topic/`) = 독립 Gradle 프로젝트입니다. 루트에는 Gradle 프로젝트를 두지 않습니다.
-- 모든 프로젝트의 `gradle/libs.versions.toml`은 **같은 내용**이어야 합니다. 확인: `md5 -q */gradle/libs.versions.toml 06-*/AIDL/gradle/libs.versions.toml | sort -u`의 결과가 한 줄이어야 합니다.
+- 모든 프로젝트의 `gradle/libs.versions.toml`은 **같은 내용**이어야 합니다. 확인: `md5 -q 0*/gradle/libs.versions.toml 06-*/AIDL/gradle/libs.versions.toml | sort -u`의 결과가 한 줄이어야 합니다.
 - 의존성 버전은 build 스크립트에 하드코딩하지 않습니다. 어노테이션 프로세서가 필요하면 KSP를 씁니다(kapt 금지).
 - README는 PRD §5 템플릿(7개 절)을 따릅니다. 실행 결과에는 **직접 재현한 것만** 적고, 확인하지 못한 것은 "확인하지 못한 것"으로 따로 표시합니다.
 - 브랜치는 `phase-N/<주제>`, 커밋은 Conventional Commits(`feat(NN-topic): ...`) 형식을 씁니다.
@@ -28,8 +28,23 @@
 - 검증: 빌드가 성공했습니다. 에뮬레이터에서 bind, sync/async add, 중복 unbind, force-stop(binderDied), 재연결을 확인했습니다. 결과는 README §4에 있습니다.
 - **확인하지 못한 것**: 서버가 crash나 kill로 죽은 뒤 `BIND_AUTO_CREATE`로 자동 재연결되는지. root가 가능한 이미지가 필요합니다.
 
-### 다음 (Phase 2)
-- 04: `setupUI()` 호출, observer 구현, 어댑터 email ID 버그 수정, room-compiler(KSP) 추가.
-- 05: ApiUserAdapter, ApiHelperImpl, Activity, ViewModel을 완성합니다.
-- 01~03: 코드를 정리하고 README를 씁니다.
-- 아직 원격에 push하지 않았습니다. 브랜치 두 개가 로컬에만 있습니다.
+### Phase 2 — 기존 예제 완성 (2026-12-13, 브랜치 `phase-2/existing-examples`, `phase-1/aidl` 위에 쌓음)
+- 공유 카탈로그에 KSP(2.1.20-1.0.32), room-compiler, coroutines-test, arch core-testing을 추가했습니다.
+- 01: 버튼별 예제(post / HandlerThread / 잘못된 스레드 / Message)로 정리했습니다. `tv_main`을 wrap_content로 바꿔 CalledFromWrongThreadException이 실제로 나게 했습니다(match_parent면 requestLayout이 안 불려 예외가 안 남).
+- 02: onCreate의 runBlocking을 없앴습니다. 로직은 `CoroutineSamples`로 분리하고 runTest 가상 시간 테스트 3개를 추가했습니다.
+- 03: `MessageStore`(backing property, map)를 만들고, setValue와 postValue 비교, onStop 중 변경 예제와 테스트 2개를 추가했습니다.
+- 04: Manifest 누락(Activity, INTERNET), setupUI/observer/adapter 버그, room-compiler, flowOn(IO), DB 싱글톤을 고쳤습니다. ViewModel 테스트 3개를 추가했습니다. JVM 테스트의 `Log` 때문에 `unitTests.isReturnDefaultValues = true`를 켰습니다.
+- 05: 한 화면에 single / zip / series / Room 캐시 / error 예제를 모았습니다. StateFlow + repeatOnLifecycle, viewModelFactory DSL, ListAdapter를 쓰고 ViewModel 테스트 5개를 추가했습니다. 미완성이던 `singlenetwork/`는 지웠습니다.
+- 검증: 새로 클론한 상태에서 6개 프로젝트 모두 assembleDebug와 testDebugUnitTest가 성공했습니다. 01~05는 에뮬레이터에서 직접 실행했고, 결과는 각 README §4에 있습니다.
+- 에뮬레이터 함정: 이 Automotive 이미지는 HOME을 눌러도 앱이 multi-window로 보여 onStop이 안 불립니다. 다른 Activity로 가려야 STOPPED가 됩니다. 구성 변경 재현은 `adb shell cmd uimode night yes`로 합니다.
+- **확인하지 못한 것**: 05의 repeatOnLifecycle 수집 중단(기기), Loading 상태 화면 캡처(테스트로만 확인).
+
+### Phase 2 보강 — README 단계별 가이드화 (2026-12-13, 같은 브랜치)
+- 01~05 README를 AIDL README처럼 "§0 작업 순서 표 + 파일 트리 → Step마다 📁 파일 경로·코드·✅ 확인 → 생성 파일(ViewBinding, Room `_Impl`) → 스크린샷" 형식으로 다시 썼습니다. 06에는 실행 스크린샷을 추가했습니다.
+- 스크린샷은 `NN/docs/images/`에 있습니다. 찍는 법: voicecompanion 오버레이를 `am force-stop --user 10 com.example.voicecompanion`으로 끄고, `wm density 320`(크기는 그대로. `wm size`를 바꾸면 차량 UI가 화면을 차지함)으로 키운 뒤, 앱 노드 영역만 잘라 900px로 줄입니다. 끝나면 `wm density reset`.
+- 01에서 새로 확인: 백그라운드 `setText`로 예외가 난 뒤에는 catch해도 레이아웃 요청이 멈춰 화면 갱신이 망가집니다(README Step 5).
+- 확인하지 못한 것: 04/05의 Loading 화면(응답이 빨라 캡처 못 함), 02 취소 화면(로그가 넘쳐 잘림, 텍스트 결과만 기록).
+
+### 다음 (Phase 3)
+- 07 MVVM 패턴화, 08 Kotlin Flow 적용(LiveData → StateFlow). PRD §6 참고.
+- `phase-0/cleanup`은 push하지 않았고 `phase-1/aidl`은 PR #1로 열려 있습니다. `phase-2/existing-examples`는 아직 로컬에만 있습니다.

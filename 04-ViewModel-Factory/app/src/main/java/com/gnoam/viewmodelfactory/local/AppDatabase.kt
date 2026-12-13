@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 import com.gnoam.viewmodelfactory.local.Dao.UserDao
 import com.gnoam.viewmodelfactory.local.Entity.User
 
-@Database(entities = [User::class], version = 1)
+@Database(entities = [User::class], version = 1, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun userDao(): UserDao

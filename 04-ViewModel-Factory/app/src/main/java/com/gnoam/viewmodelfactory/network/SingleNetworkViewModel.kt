@@ -1,5 +1,6 @@
 package com.gnoam.viewmodelfactory.network
 
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -23,6 +24,8 @@ class SingleNetworkViewModel(
     }
 
     private fun fetchUsers() {
+        // ViewModel 이 새로 만들어질 때만 찍힌다. 화면 회전/다크모드 전환으로 Activity 가 재생성돼도 다시 찍히지 않는다.
+        Log.d("SingleNetworkViewModel", "fetchUsers: 네트워크 요청 (ViewModel@${hashCode()})")
         viewModelScope.launch {
             users.postValue(Resource.loading(null))
             apiHelper.getUsers()

@@ -170,6 +170,16 @@ remote.addAsync(n1, n2)   // oneway라서 바로 반환됩니다. 결과는 resu
 | `adb shell am force-stop com.roh.aidl.server` | `onServiceDisconnected` → `binderDied: 서버 프로세스 종료`. client는 계속 살아 있습니다 |
 | 그 뒤 unbind → bind | 정상적으로 다시 연결되고 server pid가 새 값(20212)으로 바뀝니다 |
 
+client 화면(2026-12-13, 같은 에뮬레이터에서 다시 찍음):
+
+| 처음 (연결 안 됨) | bind 후 (pid가 다름) |
+|---|---|
+| ![initial](docs/images/run-01-initial.png) | ![bound](docs/images/run-02-bound.png) |
+
+| add (동기) | addAsync (oneway + 콜백) | server force-stop 뒤 (binderDied) |
+|---|---|---|
+| ![add](docs/images/run-03-add.png) | ![async](docs/images/run-04-async.png) | ![killed](docs/images/run-05-server-killed.png) |
+
 > 확인하지 못한 것: 서버가 **비정상 종료(crash/kill)** 된 뒤 `BIND_AUTO_CREATE`로 자동 재연결되는지. 이번에 쓴 에뮬레이터는 production 이미지라서 `adb root`와 다른 앱의 `kill`이 막혀 있었습니다. 확인하려면 Google APIs(Play Store가 없는) 이미지에서 `adb root && adb shell kill -9 $(adb shell pidof com.roh.aidl.server)`를 실행하거나, Android Studio Logcat의 "Terminate application"으로 server를 종료한 뒤 `onServiceConnected`가 다시 오는지 보면 됩니다.
 
 ## 5. 이슈 사항 / 함정
