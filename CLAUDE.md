@@ -4,7 +4,7 @@
 
 ## 규칙
 - 주제 하나 = 폴더 하나(`NN-Topic/`) = 독립 Gradle 프로젝트입니다. 루트에는 Gradle 프로젝트를 두지 않습니다.
-- 모든 프로젝트의 `gradle/libs.versions.toml`은 **같은 내용**이어야 합니다. 확인: `md5 -q 0*/gradle/libs.versions.toml 06-*/AIDL/gradle/libs.versions.toml | sort -u`의 결과가 한 줄이어야 합니다.
+- 모든 프로젝트의 `gradle/libs.versions.toml`은 **같은 내용**이어야 합니다. 확인: `md5 -q [0-9][0-9]-*/gradle/libs.versions.toml 06-*/AIDL/gradle/libs.versions.toml | sort -u`의 결과가 한 줄이어야 합니다.
 - 의존성 버전은 build 스크립트에 하드코딩하지 않습니다. 어노테이션 프로세서가 필요하면 KSP를 씁니다(kapt 금지).
 - README는 PRD §5 템플릿(7개 절)을 따릅니다. 실행 결과에는 **직접 재현한 것만** 적고, 확인하지 못한 것은 "확인하지 못한 것"으로 따로 표시합니다.
 - 브랜치는 `phase-N/<주제>`, 커밋은 Conventional Commits(`feat(NN-topic): ...`) 형식을 씁니다.
@@ -45,6 +45,15 @@
 - 01에서 새로 확인: 백그라운드 `setText`로 예외가 난 뒤에는 catch해도 레이아웃 요청이 멈춰 화면 갱신이 망가집니다(README Step 5).
 - 확인하지 못한 것: 04/05의 Loading 화면(응답이 빨라 캡처 못 함), 02 취소 화면(로그가 넘쳐 잘림, 텍스트 결과만 기록).
 
-### 다음 (Phase 3)
-- 07 MVVM 패턴화, 08 Kotlin Flow 적용(LiveData → StateFlow). PRD §6 참고.
-- `phase-0/cleanup`은 push하지 않았고 `phase-1/aidl`은 PR #1로 열려 있습니다. `phase-2/existing-examples`는 아직 로컬에만 있습니다.
+- PR #1(phase-1/aidl), PR #2(phase-2/existing-examples)는 2026-12-13 main에 머지했습니다(merge commit, subtree 기록 보존).
+
+### Phase 3 — BLE + 리서치 (2026-12-13, 브랜치 `phase-3/ble`, main 위)
+- 19-BLE: common(UUID·인코딩) / peripheral(GATT 서버·광고) / central(스캔·GATT 클라이언트·`GattQueue`) 3모듈. 단위 테스트 8개(BleProtocolTest 5, GattQueueTest 3). 별도 리뷰 패스에서 `encodeMessage`가 이모지(서로게이트 쌍)를 2바이트로 세어 512바이트 한도를 넘기는 버그를 찾아 코드 포인트 단위로 고쳤습니다. 나머지 지적은 README 5-3에 "단순화한 부분"으로 적었습니다.
+- 번호 19는 주제 ID입니다(07·08보다 먼저 진행). 카탈로그 확인 명령을 `[0-9][0-9]-*/`로 바꿨습니다(`0*/`는 19를 빠뜨림).
+- 검증: Pleos AVD를 `-read-only`로 두 번 띄우면(포트 5554/5556) netsimd 하나에 붙어 서로 BLE로 보입니다. 광고·스캔·연결·MTU 517·CCCD·notify·read/write·큐 없이 read 2번(두 번째 false)을 확인했습니다. adb는 `-s emulator-555x`로 기기를 고릅니다.
+- 함정: 이 이미지에는 시스템 GATT 서버 `ai.pleos.playground.service.cap`이 등록돼 있어 Central이 close해도 LE 링크가 남고 Peripheral에 끊김 콜백이 오지 않습니다. 초기화는 `adb shell cmd bluetooth_manager disable` → `enable`.
+- 리서치: `docs/research/aosp-porting.md`(이 Mac에서는 AOSP 빌드 불가: arm64, RAM 16GB, 여유 42GB), `docs/research/roadmap-gaps.md`(20~27 후보). PRD §6 로드맵에 반영했습니다.
+- **확인하지 못한 것**: API 32 이하 BLE 경로, Read Blob(offset>0), 133 오류, 실제 휴대폰, `cancelConnection`.
+
+### 다음
+- 07 MVVM, 08 Flow 또는 25 차량 속성(Pleos 에뮬레이터로 바로 검증 가능). PRD §6 참고.

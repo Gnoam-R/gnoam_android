@@ -179,8 +179,18 @@ gnoam_android/
 | 16 | Jetpack Compose + ViewModel | `collectAsStateWithLifecycle`, 상태 끌어올리기 | 08 |
 | 17 | MVI | MVVM과 비교, Intent/State/SideEffect | 07, 08 |
 | 18 | Clean Architecture / 멀티모듈 | domain/data/presentation, UseCase | 10, 11 |
+| 19 | **BLE** (✅ 2026-12-13) | Peripheral(GATT 서버·광고)과 Central(스캔·연결·read/write/notify) 앱 2개, GATT 작업 큐, Android 12+ 권한, 에뮬레이터 2대(netsim)로 검증 | — |
+| 20 | BLE 보안과 페어링 | bonding, 암호화 특성, bond loss 처리 | 19 |
+| 21 | Binder 심화 | 스레드 풀, 트랜잭션 버퍼와 `TransactionTooLargeException`, oneway, dumpsys | 06 |
+| 22 | 프로세스와 메모리 | 프로세스 우선순위, LMK, 프로세스 죽음과 `SavedStateHandle` | 04 |
+| 23 | 성능 분석 | StrictMode, ANR traces, Perfetto | 01, 02 |
+| 24 | 권한·보안 모델 | 권한 등급, 패키지 가시성, PendingIntent, exported | 06, 19 |
+| 25 | Android Automotive 차량 속성 | `CarPropertyManager`로 VHAL 속성 읽기·구독, 주행 중 UX 제한 | 08 |
+| 26 | NDK / JNI 기초 | CMake, JNI, tombstone 읽기 | — |
+| 27 | AOSP 포팅 실습 | Cuttlefish, device tree, AIDL HAL, init.rc, sepolicy (Linux 빌드 서버 필요) | 06, 21 |
 
 > ★ 주제(07, 08)는 Phase 2 직후 바로 진행할 수 있다. 다른 신규 주제가 이 둘에 의존한다.
+> 19~27은 2026-12-13에 추가했다. 번호는 학습 순서가 아니라 주제 ID다(19 BLE를 07보다 먼저 진행함). 고른 이유와 검증 가능성은 [docs/research/roadmap-gaps.md](research/roadmap-gaps.md), AOSP 포팅 조사는 [docs/research/aosp-porting.md](research/aosp-porting.md)에 있다.
 
 ## 7. 작업 규칙
 
