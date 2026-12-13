@@ -12,6 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-
-rootProject.name = "Handler"
+rootProject.name = "Handler-Looper"
 include(":app")

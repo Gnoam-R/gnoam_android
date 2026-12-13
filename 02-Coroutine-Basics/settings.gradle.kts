@@ -12,7 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-
-rootProject.name = "coroutine"
+rootProject.name = "Coroutine-Basics"
 include(":app")
- 
