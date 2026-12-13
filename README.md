@@ -30,7 +30,7 @@
 | Gradle wrapper | 8.11.1 |
 | Android Gradle Plugin | 8.9.2 |
 | Kotlin | 2.1.20 |
-| compileSdk / targetSdk / minSdk | 35 / 35 / 24 (25는 Automotive 전용이라 minSdk 29) |
+| compileSdk / targetSdk / minSdk | 35 / 35 / 24 (25는 Automotive 전용, Car API 때문에 minSdk 30) |
 | JVM target | 17 (Android Studio 내장 JBR 21로 빌드) |
 
 ## 실행 방법

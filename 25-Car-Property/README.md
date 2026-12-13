@@ -23,7 +23,7 @@
 
 ```
 25-Car-Property/
-├── app/build.gradle.kts            useLibrary("android.car"), minSdk 29
+├── app/build.gradle.kts            useLibrary("android.car"), minSdk 30
 └── app/src/main/
     ├── AndroidManifest.xml         automotive 필수, 차량 권한 5개, distractionOptimized
     └── java/com/gnoam/carproperty/
@@ -83,12 +83,15 @@ android {
     useLibrary("android.car")
 
     defaultConfig {
-        minSdk = 29 // 공개 Car API 를 쓰는 Android Automotive 는 Android 10(API 29)부터
+        // 30: Car.createCar(context, handler, timeout, listener) 오버로드와 CAR_WAIT_TIMEOUT_* 가 API 30(Android 11)부터 있다.
+        // optional 라이브러리라 lint 가 API 레벨을 검사해 주지 않으므로 직접 맞춰야 한다.
+        minSdk = 30
     }
 }
 ```
 
 - 의존성을 추가하지 않습니다. SDK에 이미 `platforms/android-35/optional/android.car.jar`가 있고, `useLibrary`는 그것을 클래스패스에 붙입니다.
+- **lint가 이 jar의 API 레벨은 검사하지 않습니다.** 처음에 minSdk를 29로 두었는데, 리스너를 받는 `createCar`가 API 30부터라는 것을 코드 리뷰에서 찾아 30으로 올렸습니다. Android 10 차량에서 연결 버튼을 누르면 `NoSuchMethodError`가 났을 것입니다.
 - 같은 jar라도 버전마다 API가 다릅니다. `javap`로 보면 `subscribePropertyEvents`는 android-35 jar에만 있고 android-34 jar에는 없습니다.
 
 ✅ **확인**: `./gradlew assembleDebug` 성공, `VehiclePropertyIds` 같은 Car 클래스가 import됩니다.
@@ -345,6 +348,7 @@ DrivingStateRepository: Driving state is changed to: false     ← P 로 돌아�
 - `subscribePropertyEvents`(Android 15 API). 이 기기는 Android 14입니다.
 - car_service가 재시작될 때 `ready=false → true`가 오는지. user 빌드라 서비스를 죽일 수 없었습니다.
 - 다른 차량 이미지·실차에서 `distractionOptimized`가 사이드로드 앱에도 통하는지.
+- Android 11~12 차량. 코드 리뷰에서 "옛 버전은 `CarPropertyManager`가 만들어질 때 config 목록을 복사해 두므로, 권한을 런타임에 허용해도 Car에 다시 연결해야 반영될 수 있다", "`getProperty`가 예외 대신 null을 돌려줄 수 있다"는 지적이 있었습니다(⚠ 미검증, 이번 기기는 Android 14라 허용 즉시 23→38개로 늘었음).
 
 ## 5. 이슈 사항 / 함정
 
@@ -353,6 +357,7 @@ DrivingStateRepository: Driving state is changed to: false     ← P 로 돌아�
 - **차속 권한이 위치 그룹**: 사용자는 "위치 정보" 요청으로 봅니다. 거절 이유를 설명할 화면을 준비하는 게 좋습니다.
 - **CONTINUOUS 구독은 로그가 넘친다**: 10Hz면 1초에 10줄입니다. 화면 갱신이나 로그는 값이 바뀔 때만 하도록 거르는 것이 보통입니다(이 예제는 동작을 보이려고 거르지 않음).
 - **user 빌드에서는 값 주입 명령이 막힌다**: 이 이미지에서는 Virtual Console을 썼습니다. 콘솔 페이지가 열려 있어야 합니다.
+- **콘솔 탭이 뒤에 숨어 있으면 쓰기가 가끔 503**: 브라우저가 숨은 탭의 타이머를 늦추면 1초 신호가 끊겨 `emulator_inactive`가 됩니다. 이때 기어를 D로 둔 채 P로 못 돌리는 일이 있었고, 페이지를 새로 고친 뒤 P로 돌렸습니다. 값을 바꾸기 전후로 `/vehicle/state`를 확인합니다.
 - **주행 중 차단은 D뿐 아니라 N, 속도 0에서도**: 이 이미지는 P가 아니면 주행 상태로 봤습니다.
 - **(테스트 도구) uiautomator 텍스트가 오래된 값을 돌려줌**: 이벤트가 1초에 10번씩 화면을 바꾸는 동안 `uiautomator dump`의 텍스트는 몇 분 전 값이었습니다. 결과는 스크린샷과 logcat으로 확인했습니다.
 
@@ -360,13 +365,14 @@ DrivingStateRepository: Driving state is changed to: false     ← P 로 돌아�
 
 | 증상 | 원인 | 대처 |
 |---|---|---|
-| 폰에서 실행하면 `NoClassDefFoundError: android.car.Car` | Car API는 Automotive 기기에만 있음 | `uses-feature automotive required=true` 또는 `FEATURE_AUTOMOTIVE` 확인 |
+| 폰에서 실행하면 `NoClassDefFoundError: android.car.Car` | Car API는 Automotive 기기에만 있음 | `uses-feature automotive required=true`(스토어 설치를 막음, `adb install`은 못 막음). 코드에서 `FEATURE_AUTOMOTIVE`를 확인하려면 그 전에 Car 타입을 건드리지 않아야 함(이 예제는 콜백을 `lazy`로 만듦, 폰에서는 미검증) |
 | `getProperty`가 값 대신 예외 | API 33+에서는 값을 지금 읽을 수 없으면 `PropertyNotAvailableException` 등을 던짐 | 예외를 잡고 "사용 불가"로 표시 |
 | `registerCallback` deprecated 경고 | Android 15에서 `subscribePropertyEvents`로 대체 | 이 예제는 Android 14 기기라 `registerCallback` 유지 |
 
 ### 5-3. 이 예제가 단순화한 부분
 - 화면 회전 등으로 Activity가 다시 만들어지면 연결과 구독을 처음부터 다시 합니다. 실제 앱이라면 ViewModel이나 Service에 두는 편이 낫습니다.
 - 구독 해제를 `onDestroy`에서만 합니다. 화면이 안 보일 때도 이벤트를 받습니다.
+- `CarPropertyValue.getStatus()`는 Android 14에서 deprecated입니다(대체: `getPropertyStatus()`). 이 예제는 옛 API로 통일했습니다.
 
 ## 6. 면접 포인트
 - **Q. 앱이 차속을 읽는 경로는?** `Car.createCar` → `CarPropertyManager` → Binder → `car_service`(권한 확인, 주기 조정) → VHAL(AIDL HAL) → 차량 네트워크. 앱은 VHAL에 직접 접근하지 않습니다.

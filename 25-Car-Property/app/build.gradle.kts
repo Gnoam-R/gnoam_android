@@ -15,7 +15,9 @@ android {
 
     defaultConfig {
         applicationId = "com.gnoam.carproperty"
-        minSdk = 29 // 공개 Car API 를 쓰는 Android Automotive 는 Android 10(API 29)부터
+        // 30: Car.createCar(context, handler, timeout, listener) 오버로드와 CAR_WAIT_TIMEOUT_* 가 API 30(Android 11)부터 있다.
+        // optional 라이브러리라 lint 가 API 레벨을 검사해 주지 않으므로 직접 맞춰야 한다.
+        minSdk = 30
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"

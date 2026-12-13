@@ -55,5 +55,14 @@
 - 리서치: `docs/research/aosp-porting.md`(이 Mac에서는 AOSP 빌드 불가: arm64, RAM 16GB, 여유 42GB), `docs/research/roadmap-gaps.md`(20~27 후보). PRD §6 로드맵에 반영했습니다.
 - **확인하지 못한 것**: API 32 이하 BLE 경로, Read Blob(offset>0), 133 오류, 실제 휴대폰, `cancelConnection`.
 
+- PR #3(phase-3/ble)은 2026-12-13 main에 머지했습니다.
+
+### Phase 4 — 25 차량 속성 (2026-12-13, 브랜치 `phase-4/car-property`, main 위)
+- 25-Car-Property: `useLibrary("android.car")`(SDK `optional/android.car.jar`, 의존성 추가 없음), minSdk 30(이 프로젝트만. 리스너를 받는 createCar 가 API 30부터, 리뷰에서 발견). Car 연결 → config → getProperty → 런타임 권한 → registerCallback. 단위 테스트 4개(VehiclePropertiesTest).
+- 이 이미지(user 빌드)는 `cmd car_service get-property-value` 등이 `requires non-user build`로 막힘. 값 바꾸기는 **Pleos Virtual Console**: `adb forward tcp:18088 tcp:8088` 후 브라우저로 `http://127.0.0.1:18088/`를 열어 둔 상태에서 `PUT /vehicle/gear?gear=Drive`, `PUT /vehicle/controls?speed=50&accelerator=0&brake=0`. 페이지가 안 열려 있거나 탭이 숨어 신호가 늦으면 503 `emulator_inactive`(새로 고침 후 재시도, 끝나면 P·0km/h로 되돌리기).
+- 확인: `CAR_SPEED`(위치 그룹)·`CAR_ENERGY`는 dangerous, 나머지는 normal. 차속 1Hz 요청 → 10Hz로 맞춰짐. ON_CHANGE는 등록 직후 현재 값 1번. IGNITION_STATE는 이 VHAL 미지원. D/N(속도 0 포함)이면 화면 차단, `distractionOptimized` meta-data를 넣으면 사이드로드 앱도 차단 안 됨. 차단 중에도 콜백은 계속 옴.
+- 함정: 10Hz로 화면이 바뀌는 동안 `uiautomator dump` 텍스트가 오래된 값 → 스크린샷·logcat으로 확인.
+- **확인하지 못한 것**: setProperty(쓰기), 다중 영역 속성, onErrorEvent, subscribePropertyEvents(API 35), car_service 재시작 시 재연결.
+
 ### 다음
-- 07 MVVM, 08 Flow 또는 25 차량 속성(Pleos 에뮬레이터로 바로 검증 가능). PRD §6 참고.
+- 07 MVVM, 08 Flow, 21 Binder 심화, 20 BLE 보안. PRD §6 참고.

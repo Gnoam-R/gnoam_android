@@ -51,6 +51,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.bt_unsubscribe).setOnClickListener { unsubscribe() }
 
         // Car API 는 Automotive 기기에만 있다. 폰에서 Car 클래스를 건드리면 NoClassDefFoundError 가 난다.
+        // (폰에서 이 확인이 실제로 크래시를 막는지는 검증하지 못함. Play 는 uses-feature 로 설치 자체를 막는다)
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) {
             tvState.text = "Automotive 기기가 아닙니다"
         }
@@ -115,6 +116,7 @@ class MainActivity : AppCompatActivity() {
         for (p in VehicleProperties.ALL) {
             val text = try {
                 // 전역(global) 속성의 areaId 는 0. 좌석·문처럼 영역이 있는 속성은 config.areaIds 중 하나를 넘긴다
+                // config 가 없으면 0(전역)으로 시도. 이 예제 속성은 모두 전역이라 맞지만, 영역 속성이라면 틀린 값이다
                 val areaId = pm.getCarPropertyConfig(p.id)?.areaIds?.firstOrNull() ?: 0
                 val value: CarPropertyValue<Any> = pm.getProperty(p.id, areaId)
                 describe(value)
@@ -123,7 +125,8 @@ class MainActivity : AppCompatActivity() {
             } catch (e: IllegalArgumentException) {
                 "이 차량은 지원하지 않음"
             } catch (e: RuntimeException) {
-                // API 33+: PropertyNotAvailableException 등 (값을 지금 읽을 수 없음)
+                // API 33+: PropertyNotAvailableException 등 (값을 지금 읽을 수 없음).
+                // 그 이전 버전은 예외 대신 null 이나 UNAVAILABLE 상태 값을 돌려줄 수 있다
                 "읽기 실패: ${e.javaClass.simpleName}"
             }
             rows[p.id] = row(p.label, text)
@@ -143,7 +146,8 @@ class MainActivity : AppCompatActivity() {
 
     // ── 5·6. 구독 ────────────────────────────────────────────────────
 
-    private val callback = object : CarPropertyManager.CarPropertyEventCallback {
+    // lazy: Activity 가 만들어질 때 Car 타입(인터페이스)을 바로 건드리지 않도록 처음 쓸 때 만든다.
+    private val callback by lazy { object : CarPropertyManager.CarPropertyEventCallback {
         override fun onChangeEvent(value: CarPropertyValue<*>) {
             val label = VehicleProperties.label(value.propertyId)
             rows[value.propertyId] = row(label, describe(value) + "  (event)")
@@ -154,11 +158,12 @@ class MainActivity : AppCompatActivity() {
         override fun onErrorEvent(propertyId: Int, areaId: Int) {
             log("error ← ${VehicleProperties.label(propertyId)} area=$areaId")
         }
-    }
+    } }
 
     private fun subscribe() {
         val pm = requireManager() ?: return
         if (subscribed) { log("이미 구독 중"); return }
+        var anyOk = false
         for (p in VehicleProperties.ALL) {
             val config = pm.getCarPropertyConfig(p.id)
             if (config == null) { log("[${p.label}] 구독 건너뜀: config 없음"); continue }
@@ -172,8 +177,9 @@ class MainActivity : AppCompatActivity() {
                 log("[${p.label}] 구독 거부: 권한 없음"); false
             }
             log("[${p.label}] registerCallback rate=${rate}Hz → $ok")
+            anyOk = anyOk || ok
         }
-        subscribed = true
+        subscribed = anyOk // 하나도 등록 못 했으면 다시 누를 수 있게
     }
 
     private fun unsubscribe() {
