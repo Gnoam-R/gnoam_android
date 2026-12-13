@@ -64,5 +64,7 @@
 - 함정: 10Hz로 화면이 바뀌는 동안 `uiautomator dump` 텍스트가 오래된 값 → 스크린샷·logcat으로 확인.
 - **확인하지 못한 것**: setProperty(쓰기), 다중 영역 속성, onErrorEvent, subscribePropertyEvents(API 35), car_service 재시작 시 재연결.
 
+- PR #4(phase-4/car-property)는 2026-12-13 main에 머지했습니다.
+
 ### 다음
 - 07 MVVM, 08 Flow, 21 Binder 심화, 20 BLE 보안. PRD §6 참고.
