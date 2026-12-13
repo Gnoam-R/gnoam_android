@@ -96,7 +96,7 @@ Android 12(API 31)부터 블루투스 권한이 **하는 일별 런타임 권한
 
 | 하는 일 | Android 12+ | Android 11 이하 |
 |---|---|---|
-| 스캔 | `BLUETOOTH_SCAN` | `BLUETOOTH_ADMIN` + **위치 권한**(10~11은 `ACCESS_FINE_LOCATION`) |
+| 스캔 | `BLUETOOTH_SCAN` | `BLUETOOTH_ADMIN` + **위치 권한**(10~11은 `ACCESS_FINE_LOCATION`, 6~9는 COARSE도 가능). 10~11은 기기의 위치 설정도 켜져 있어야 결과가 옴 |
 | 광고 | `BLUETOOTH_ADVERTISE` | `BLUETOOTH_ADMIN` |
 | 연결·GATT·기기 이름 | `BLUETOOTH_CONNECT` | `BLUETOOTH` |
 
@@ -151,11 +151,13 @@ object BleProtocol {
 
     fun decodeCounter(bytes: ByteArray?): Int? { if (bytes == null || bytes.size != 4) return null; ... }
 
-    fun encodeMessage(text: String): ByteArray   // UTF-8, 512바이트를 넘으면 문자 단위로 자름
+    fun encodeMessage(text: String): ByteArray   // UTF-8, 512바이트를 넘으면 코드 포인트 단위로 자름(이모지 반쪽 방지)
     fun slice(value: ByteArray, offset: Int): ByteArray?   // 긴 읽기(Read Blob) 응답용
 }
 ```
-✅ **확인**: `./gradlew :common:testDebugUnitTest` → `BleProtocolTest` 4개 통과(왕복 변환, 잘못된 길이, 한글 512바이트 자르기, offset 범위).
+✅ **확인**: `./gradlew :common:testDebugUnitTest` → `BleProtocolTest` 5개 통과(왕복 변환, 잘못된 길이, 한글·이모지 512바이트 자르기, offset 범위).
+
+> 처음에는 `Char` 단위로 길이를 셌습니다. 그러면 이모지(서로게이트 쌍)의 반쪽이 각각 `?` 1바이트로 계산되어, 이모지 200개가 400바이트로 세어지고 실제로는 800바이트가 됩니다. 코드 리뷰에서 발견해 코드 포인트 단위로 고치고 테스트를 추가했습니다.
 
 ### Step 2. Peripheral: GATT 서버와 서비스
 📁 `peripheral/src/main/java/com/gnoam/ble/peripheral/MainActivity.kt`
@@ -414,7 +416,7 @@ val first = g.readCharacteristic(counter)
 val second = g.readCharacteristic(message)   // 앞 read 의 콜백이 오기 전
 log("큐 없이: read counter → $first, 바로 이어서 read message → $second")
 ```
-✅ **확인**: `큐 없이: read counter → true, 바로 이어서 read message → false`. 두 번째 요청은 **예외도 콜백도 없이** 버려지고, Peripheral 로그에도 Counter 읽기 요청만 찍힙니다.
+✅ **확인**: `큐 없이: read counter → true, 바로 이어서 read message → false`. 두 번째 요청은 **반환값 `false` 말고는 예외도 콜백도 없이** 버려집니다. 반환값을 확인하지 않으면 조용히 사라지는 셈입니다. Peripheral 로그에도 Counter 읽기 요청만 찍힙니다.
 
 ![큐 없이](docs/images/c-05-read-no-queue.png)
 
@@ -471,7 +473,7 @@ adb -s emulator-5556 install -r -g central/build/outputs/apk/debug/central-debug
 | write → read | `message 쓰기 완료 status=0`, `read message → "hello ble"` | `write 요청 Message 9바이트 → status=0 "hello ble"` |
 | disconnect | `disconnect 요청` → `연결 끊김` | **연결 끊김 콜백 없음** (아래 5-1) |
 
-단위 테스트: `BleProtocolTest` 4개, `GattQueueTest` 3개 통과.
+단위 테스트: `BleProtocolTest` 5개, `GattQueueTest` 3개 통과.
 
 관찰한 것:
 - Peripheral 주소는 실행할 때마다 달랐습니다(`7B:63:…`, `5F:D9:…`, `57:1A:…`). 광고에 **랜덤 private 주소**를 쓰기 때문입니다. 주소를 저장해 두고 다시 찾는 방식은 믿을 수 없습니다.
@@ -505,17 +507,26 @@ Central에서 `disconnect()` + `close()`를 해도 Peripheral에는 `STATE_DISCO
 | 알림이 안 옴 | `setCharacteristicNotification`만 하고 CCCD를 안 씀 (또는 그 반대) | 둘 다 (Step 8) |
 | 광고 실패 `errorCode=1` | DATA_TOO_LARGE. 31바이트 초과 | 이름은 스캔 응답으로, 또는 확장 광고(`AdvertisingSet`, BLE 5) |
 | 스캔이 아무것도 못 찾음(Android 12+) | `BLUETOOTH_SCAN` 거부, 또는 `neverForLocation`으로 비콘이 걸러짐 | 권한 확인, 위치 추정 앱이면 `ACCESS_FINE_LOCATION` |
-| 스캔 실패 `errorCode=6` | SCANNING_TOO_FREQUENTLY. 30초 안에 5번 넘게 시작 | 스캔을 너무 자주 껐다 켜지 않음 |
+| 스캔을 자주 껐다 켜면 결과가 안 옴 | 30초 안에 5번 넘게 시작하면 시스템이 막음. 버전에 따라 `onScanFailed(6, SCANNING_TOO_FREQUENTLY)` 없이 결과만 끊기고 logcat 경고만 남는 것으로 알려짐(⚠ 미검증) | 스캔을 너무 자주 껐다 켜지 않음 |
 | 앱이 백그라운드에 가면 스캔 결과가 끊김 | 백그라운드 제한 | 필터를 건 스캔, `startScan(…, PendingIntent)`, Foreground Service(`connectedDevice` 타입) |
 | 연결이 30초쯤 걸리거나 안 됨 | `autoConnect=true`는 느리게 기다리는 모드 | 즉시 연결은 `false`, 재연결 대기는 `true` |
 | API 33+에서 콜백 값이 이상함 | deprecated 콜백에서 `characteristic.value`를 나중에 읽음 | 값을 인자로 받는 새 콜백 사용, 예전 콜백에서는 즉시 복사 |
+
+### 5-3. 이 예제가 단순화한 부분 (코드 리뷰에서 나온 것, 실제 앱이라면 보완)
+- `GattQueue`에 타임아웃이 없습니다. 콜백이 끝내 오지 않으면 큐가 멈춥니다.
+- `onMtuChanged`는 항상 `queue.complete()`를 부릅니다. 상대가 먼저 MTU 교환을 시작하면 진행 중인 다른 작업을 끝난 것으로 처리할 수 있습니다. "큐 없이" 예제 버튼도 큐가 일하는 중에 누르면 같은 문제가 생깁니다.
+- Peripheral은 긴 쓰기(Prepare Write)를 거절만 하고 `onExecuteWrite`를 구현하지 않았습니다. MTU가 23에 머문 채 20바이트보다 긴 값을 쓰면 문제가 될 수 있습니다.
+- notify는 `onNotificationSent`를 기다리지 않고 구독자에게 연달아 보냅니다.
+- `counter`, `message`, `gatt` 같은 필드는 Binder 스레드와 메인 스레드에서 함께 쓰지만 동기화(`@Volatile` 등)를 하지 않았습니다.
+- 연결 시도 중에 `disconnect()`하면 콜백이 오지 않아 `gatt`가 남을 수 있습니다(재연결 불가).
+- Android 10~11에서 기기의 위치 설정이 꺼져 있는지 확인하지 않습니다.
 
 ## 6. 면접 포인트
 
 - **Q. BLE 연결 과정을 설명해 보세요.**
   Peripheral이 광고하고, Central이 스캔해서 `connectGatt`로 연결합니다. 그 뒤 MTU 협상 → 서비스 탐색 → 필요한 특성의 CCCD에 써서 알림 구독 → read/write 순서로 진행합니다. 모든 GATT 작업은 하나씩 직렬로 처리해야 합니다.
   - 꼬리 질문: notification과 indication의 차이는? indication은 Central이 확인 응답을 보내 전달이 보장되지만 느립니다. notification은 응답이 없습니다.
-- **Q. 왜 GATT 작업 큐가 필요한가요?** Android의 `BluetoothGatt`은 진행 중인 작업이 있으면 다음 요청을 `false`로 거절합니다. 예외도 콜백도 없어서 조용히 사라집니다(이 예제에서 재현).
+- **Q. 왜 GATT 작업 큐가 필요한가요?** Android의 `BluetoothGatt`은 진행 중인 작업이 있으면 다음 요청을 `false`로 거절합니다. 예외도 콜백도 없어서, 반환값을 확인하지 않으면 조용히 사라집니다(이 예제에서 재현).
 - **Q. MTU란?** ATT 패킷 최대 크기입니다. 기본 23바이트라 값은 20바이트씩 오갑니다. 늘리면 처리량이 늘어나지만 양쪽 중 작은 값으로 정해지고, Android 14부터는 517을 요청합니다.
 - **Q. Android 12 블루투스 권한 변화는?** 위치 권한 대신 `BLUETOOTH_SCAN`/`ADVERTISE`/`CONNECT` 런타임 권한으로 나뉘었고, `neverForLocation`으로 위치 권한 없이 스캔할 수 있습니다.
 - **Q. `disconnect()`와 `close()`의 차이는?** `disconnect()`는 연결만 끊고 객체는 남겨 다시 `connect()`할 수 있습니다. `close()`는 클라이언트 등록을 해제합니다. 쓰지 않는 객체를 `close()`하지 않으면 등록 한도에 걸려 133 같은 오류가 납니다.

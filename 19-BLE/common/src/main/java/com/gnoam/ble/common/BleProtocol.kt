@@ -42,17 +42,26 @@ object BleProtocol {
             (bytes[3].toInt() and 0xFF shl 24)
     }
 
-    /** UTF-8 로 바꾸되 속성 최대 길이를 넘으면 자른다(멀티바이트 문자가 깨지지 않게 문자 단위로). */
+    /**
+     * UTF-8 로 바꾸되 속성 최대 길이를 넘으면 자른다. 문자가 깨지지 않게 코드 포인트 단위로 자른다.
+     * (Char 단위로 세면 이모지 같은 서로게이트 쌍의 반쪽이 '?' 1바이트로 계산돼 길이가 틀린다)
+     */
     fun encodeMessage(text: String): ByteArray {
-        val sb = StringBuilder()
+        var end = 0
         var size = 0
-        for (ch in text) {
-            val n = ch.toString().toByteArray(Charsets.UTF_8).size
+        while (end < text.length) {
+            val cp = text.codePointAt(end)
+            val n = when {
+                cp < 0x80 -> 1
+                cp < 0x800 -> 2
+                cp < 0x10000 -> 3
+                else -> 4
+            }
             if (size + n > MAX_ATTRIBUTE_LENGTH) break
-            sb.append(ch)
             size += n
+            end += Character.charCount(cp)
         }
-        return sb.toString().toByteArray(Charsets.UTF_8)
+        return text.substring(0, end).toByteArray(Charsets.UTF_8)
     }
 
     fun decodeMessage(bytes: ByteArray?): String = bytes?.toString(Charsets.UTF_8) ?: ""

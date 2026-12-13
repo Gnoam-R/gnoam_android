@@ -143,6 +143,7 @@ class MainActivity : AppCompatActivity() {
             // 1=ALREADY_STARTED, 2=APPLICATION_REGISTRATION_FAILED, 3=INTERNAL_ERROR, 4=FEATURE_UNSUPPORTED, 6=SCANNING_TOO_FREQUENTLY
             log("스캔 실패 errorCode=$errorCode")
             scanning = false
+            setState("스캔 실패 ($errorCode)")
         }
     }
 

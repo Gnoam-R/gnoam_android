@@ -31,6 +31,17 @@ class BleProtocolTest {
     }
 
     @Test
+    fun `이모지(서로게이트 쌍)도 512바이트를 넘지 않고 반쪽으로 잘리지 않는다`() {
+        val emoji = "😀".repeat(200) // UTF-8 로 800바이트, 한 글자 4바이트
+        val encoded = BleProtocol.encodeMessage(emoji)
+        assertEquals(512, encoded.size) // 128개
+        assertEquals("😀".repeat(128), BleProtocol.decodeMessage(encoded))
+
+        val mixed = "a" + "😀".repeat(128) // 1 + 512 → 마지막 이모지는 들어가지 않음
+        assertEquals("a" + "😀".repeat(127), BleProtocol.decodeMessage(BleProtocol.encodeMessage(mixed)))
+    }
+
+    @Test
     fun `slice 는 offset 부터 끝까지, 범위를 넘으면 null`() {
         val value = byteArrayOf(1, 2, 3, 4, 5)
         assertArrayEquals(byteArrayOf(1, 2, 3, 4, 5), BleProtocol.slice(value, 0))

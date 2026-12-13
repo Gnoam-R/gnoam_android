@@ -48,7 +48,7 @@
 - PR #1(phase-1/aidl), PR #2(phase-2/existing-examples)는 2026-12-13 main에 머지했습니다(merge commit, subtree 기록 보존).
 
 ### Phase 3 — BLE + 리서치 (2026-12-13, 브랜치 `phase-3/ble`, main 위)
-- 19-BLE: common(UUID·인코딩) / peripheral(GATT 서버·광고) / central(스캔·GATT 클라이언트·`GattQueue`) 3모듈. 단위 테스트 7개(BleProtocolTest 4, GattQueueTest 3).
+- 19-BLE: common(UUID·인코딩) / peripheral(GATT 서버·광고) / central(스캔·GATT 클라이언트·`GattQueue`) 3모듈. 단위 테스트 8개(BleProtocolTest 5, GattQueueTest 3). 별도 리뷰 패스에서 `encodeMessage`가 이모지(서로게이트 쌍)를 2바이트로 세어 512바이트 한도를 넘기는 버그를 찾아 코드 포인트 단위로 고쳤습니다. 나머지 지적은 README 5-3에 "단순화한 부분"으로 적었습니다.
 - 번호 19는 주제 ID입니다(07·08보다 먼저 진행). 카탈로그 확인 명령을 `[0-9][0-9]-*/`로 바꿨습니다(`0*/`는 19를 빠뜨림).
 - 검증: Pleos AVD를 `-read-only`로 두 번 띄우면(포트 5554/5556) netsimd 하나에 붙어 서로 BLE로 보입니다. 광고·스캔·연결·MTU 517·CCCD·notify·read/write·큐 없이 read 2번(두 번째 false)을 확인했습니다. adb는 `-s emulator-555x`로 기기를 고릅니다.
 - 함정: 이 이미지에는 시스템 GATT 서버 `ai.pleos.playground.service.cap`이 등록돼 있어 Central이 close해도 LE 링크가 남고 Peripheral에 끊김 콜백이 오지 않습니다. 초기화는 `adb shell cmd bluetooth_manager disable` → `enable`.
