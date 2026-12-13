@@ -16,7 +16,8 @@
 | 07 | MVVM 패턴화 | — | 예정 |
 | 08 | Kotlin Flow 적용 (LiveData → StateFlow) | — | 예정 |
 | 19 | BLE — Peripheral · Central · GATT | [19-BLE](19-BLE) | ✅ 완료 |
-| 20~27 | BLE 보안, Binder 심화, 차량 속성, AOSP 포팅 실습 등 | [조사 문서](docs/research/roadmap-gaps.md) | 예정 |
+| 25 | Android Automotive 차량 속성 (CarPropertyManager, 주행 중 UX 제한) | [25-Car-Property](25-Car-Property) | ✅ 완료 |
+| 20~27 | BLE 보안, Binder 심화, AOSP 포팅 실습 등 (25 제외) | [조사 문서](docs/research/roadmap-gaps.md) | 예정 |
 
 번호는 주제 ID입니다(학습 순서와 다를 수 있음). AOSP 포팅은 [리서치 문서](docs/research/aosp-porting.md)로 먼저 정리했습니다.
 
@@ -29,19 +30,19 @@
 | Gradle wrapper | 8.11.1 |
 | Android Gradle Plugin | 8.9.2 |
 | Kotlin | 2.1.20 |
-| compileSdk / targetSdk / minSdk | 35 / 35 / 24 |
+| compileSdk / targetSdk / minSdk | 35 / 35 / 24 (25는 Automotive 전용, Car API 때문에 minSdk 30) |
 | JVM target | 17 (Android Studio 내장 JBR 21로 빌드) |
 
 ## 실행 방법
 
 각 폴더(`NN-Topic/`)가 독립된 Gradle 프로젝트입니다. Android Studio에서 **그 폴더 하나만** 열면 됩니다.
-06은 `06-AIDL-Service-Broadcast/AIDL`을 엽니다. 19는 `19-BLE`(모듈 common / peripheral / central)를 엽니다.
+06은 `06-AIDL-Service-Broadcast/AIDL`을 엽니다. 19는 `19-BLE`(모듈 common / peripheral / central)를 엽니다. 25는 차량(Automotive) 기기나 에뮬레이터에서만 실행됩니다.
 
 ```bash
 cd 01-Handler-Looper && ./gradlew assembleDebug
 ```
 
-단위 테스트(02~05, 19):
+단위 테스트(02~05, 19, 25):
 
 ```bash
 cd 05-Kotlin-Flow && ./gradlew testDebugUnitTest
