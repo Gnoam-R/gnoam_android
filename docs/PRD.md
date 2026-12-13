@@ -185,7 +185,7 @@ gnoam_android/
 | 22 | 프로세스와 메모리 | 프로세스 우선순위, LMK, 프로세스 죽음과 `SavedStateHandle` | 04 |
 | 23 | 성능 분석 | StrictMode, ANR traces, Perfetto | 01, 02 |
 | 24 | 권한·보안 모델 | 권한 등급, 패키지 가시성, PendingIntent, exported | 06, 19 |
-| 25 | Android Automotive 차량 속성 | `CarPropertyManager`로 VHAL 속성 읽기·구독, 주행 중 UX 제한 | 08 |
+| 25 | Android Automotive 차량 속성 ✅ | `CarPropertyManager`로 VHAL 속성 읽기·구독, 주행 중 UX 제한 → [25-Car-Property](../25-Car-Property) | 08 (실제로는 독립적으로 진행) |
 | 26 | NDK / JNI 기초 | CMake, JNI, tombstone 읽기 | — |
 | 27 | AOSP 포팅 실습 | Cuttlefish, device tree, AIDL HAL, init.rc, sepolicy (Linux 빌드 서버 필요) | 06, 21 |
 
