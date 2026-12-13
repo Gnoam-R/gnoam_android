@@ -4,7 +4,7 @@
 
 ## 규칙
 - 주제 하나 = 폴더 하나(`NN-Topic/`) = 독립 Gradle 프로젝트입니다. 루트에는 Gradle 프로젝트를 두지 않습니다.
-- 모든 프로젝트의 `gradle/libs.versions.toml`은 **같은 내용**이어야 합니다. 확인: `md5 -q */gradle/libs.versions.toml 06-*/AIDL/gradle/libs.versions.toml | sort -u`의 결과가 한 줄이어야 합니다.
+- 모든 프로젝트의 `gradle/libs.versions.toml`은 **같은 내용**이어야 합니다. 확인: `md5 -q 0*/gradle/libs.versions.toml 06-*/AIDL/gradle/libs.versions.toml | sort -u`의 결과가 한 줄이어야 합니다.
 - 의존성 버전은 build 스크립트에 하드코딩하지 않습니다. 어노테이션 프로세서가 필요하면 KSP를 씁니다(kapt 금지).
 - README는 PRD §5 템플릿(7개 절)을 따릅니다. 실행 결과에는 **직접 재현한 것만** 적고, 확인하지 못한 것은 "확인하지 못한 것"으로 따로 표시합니다.
 - 브랜치는 `phase-N/<주제>`, 커밋은 Conventional Commits(`feat(NN-topic): ...`) 형식을 씁니다.
