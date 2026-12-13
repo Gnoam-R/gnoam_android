@@ -1,0 +1,35 @@
+# gnoam_android — 프로젝트 규칙과 진행 기록
+
+독립 프로젝트입니다. 다른 학습 위키나 저장소와 연동하지 않습니다. 계획은 `docs/PRD.md`에 있습니다.
+
+## 규칙
+- 주제 하나 = 폴더 하나(`NN-Topic/`) = 독립 Gradle 프로젝트입니다. 루트에는 Gradle 프로젝트를 두지 않습니다.
+- 모든 프로젝트의 `gradle/libs.versions.toml`은 **같은 내용**이어야 합니다. 확인: `md5 -q */gradle/libs.versions.toml 06-*/AIDL/gradle/libs.versions.toml | sort -u`의 결과가 한 줄이어야 합니다.
+- 의존성 버전은 build 스크립트에 하드코딩하지 않습니다. 어노테이션 프로세서가 필요하면 KSP를 씁니다(kapt 금지).
+- README는 PRD §5 템플릿(7개 절)을 따릅니다. 실행 결과에는 **직접 재현한 것만** 적고, 확인하지 못한 것은 "확인하지 못한 것"으로 따로 표시합니다.
+- 브랜치는 `phase-N/<주제>`, 커밋은 Conventional Commits(`feat(NN-topic): ...`) 형식을 씁니다.
+- 빌드: `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`, `local.properties`에 `sdk.dir=/Users/gnoam/Library/Android/sdk`(git에 올리지 않음).
+- 실행 검증용 기기: 로컬 AVD `Pleos_Connect_v2_1_0`(API 34 automotive, production 이미지라 `adb root` 불가). `emulator -avd Pleos_Connect_v2_1_0 -no-window -read-only -no-snapshot`으로 띄우면 AVD를 변경하지 않습니다.
+
+## 진행 기록
+
+### Phase 0 — 저장소 정리 (2026-12-13, 브랜치 `phase-0/cleanup`)
+- Android용 `.gitignore`를 추가하고, 추적 중이던 `.gradle/`, `.idea/`, `local.properties`를 추적에서 뺐습니다.
+- `Handler`에 커밋돼 있던 merge 충돌 표시를 제거했습니다(Updated upstream 쪽을 유지). `HandlerThread.start()` 누락도 보완했습니다.
+- 폴더를 재정렬했습니다: 01-Handler-Looper, 02-Coroutine-Basics(원래 `DataBinding/`, 내용은 Coroutine), 03-LiveData(원래 루트 `app/`, 독립 프로젝트로 만듦), 04-ViewModel-Factory, 05-Kotlin-Flow.
+- 툴체인을 통일했습니다: Gradle 8.11.1, AGP 8.9.2, Kotlin 2.1.20, SDK 35, JVM 17. `android.arch.lifecycle:extensions`와 okhttp alpha 의존성은 제거했습니다.
+- 05-Kotlin-Flow에서 존재하지 않는 `ApiUserAdapter`를 참조하던 줄은 `TODO(Phase 2)`로 주석 처리했습니다.
+- 검증: 01~05 모두 `assembleDebug`가 성공했습니다.
+
+### Phase 1 — AIDL (2026-12-13, 브랜치 `phase-1/aidl`, `phase-0/cleanup` 위에 쌓음)
+- `git subtree add`로 `AIDL_service_braodcast`를 커밋 기록과 함께 `06-AIDL-Service-Broadcast/`에 가져왔습니다. 원본 저장소는 그대로 두었습니다.
+- api / server / client로 나누어 실제 IPC를 구성했습니다. oneway 콜백, Parcelable, DeathRecipient, signature 권한, `<queries>`를 다룹니다.
+- 템플릿 사용 대상이 아닌 원본 app의 ExampleUnitTest와 ExampleInstrumentedTest(패키지가 맞지 않음)는 삭제했습니다.
+- 검증: 빌드가 성공했습니다. 에뮬레이터에서 bind, sync/async add, 중복 unbind, force-stop(binderDied), 재연결을 확인했습니다. 결과는 README §4에 있습니다.
+- **확인하지 못한 것**: 서버가 crash나 kill로 죽은 뒤 `BIND_AUTO_CREATE`로 자동 재연결되는지. root가 가능한 이미지가 필요합니다.
+
+### 다음 (Phase 2)
+- 04: `setupUI()` 호출, observer 구현, 어댑터 email ID 버그 수정, room-compiler(KSP) 추가.
+- 05: ApiUserAdapter, ApiHelperImpl, Activity, ViewModel을 완성합니다.
+- 01~03: 코드를 정리하고 README를 씁니다.
+- 아직 원격에 push하지 않았습니다. 브랜치 두 개가 로컬에만 있습니다.
