@@ -28,8 +28,17 @@
 - 검증: 빌드가 성공했습니다. 에뮬레이터에서 bind, sync/async add, 중복 unbind, force-stop(binderDied), 재연결을 확인했습니다. 결과는 README §4에 있습니다.
 - **확인하지 못한 것**: 서버가 crash나 kill로 죽은 뒤 `BIND_AUTO_CREATE`로 자동 재연결되는지. root가 가능한 이미지가 필요합니다.
 
-### 다음 (Phase 2)
-- 04: `setupUI()` 호출, observer 구현, 어댑터 email ID 버그 수정, room-compiler(KSP) 추가.
-- 05: ApiUserAdapter, ApiHelperImpl, Activity, ViewModel을 완성합니다.
-- 01~03: 코드를 정리하고 README를 씁니다.
-- 아직 원격에 push하지 않았습니다. 브랜치 두 개가 로컬에만 있습니다.
+### Phase 2 — 기존 예제 완성 (2026-12-13, 브랜치 `phase-2/existing-examples`, `phase-1/aidl` 위에 쌓음)
+- 공유 카탈로그에 KSP(2.1.20-1.0.32), room-compiler, coroutines-test, arch core-testing을 추가했습니다.
+- 01: 버튼별 예제(post / HandlerThread / 잘못된 스레드 / Message)로 정리했습니다. `tv_main`을 wrap_content로 바꿔 CalledFromWrongThreadException이 실제로 나게 했습니다(match_parent면 requestLayout이 안 불려 예외가 안 남).
+- 02: onCreate의 runBlocking을 없앴습니다. 로직은 `CoroutineSamples`로 분리하고 runTest 가상 시간 테스트 3개를 추가했습니다.
+- 03: `MessageStore`(backing property, map)를 만들고, setValue와 postValue 비교, onStop 중 변경 예제와 테스트 2개를 추가했습니다.
+- 04: Manifest 누락(Activity, INTERNET), setupUI/observer/adapter 버그, room-compiler, flowOn(IO), DB 싱글톤을 고쳤습니다. ViewModel 테스트 3개를 추가했습니다. JVM 테스트의 `Log` 때문에 `unitTests.isReturnDefaultValues = true`를 켰습니다.
+- 05: 한 화면에 single / zip / series / Room 캐시 / error 예제를 모았습니다. StateFlow + repeatOnLifecycle, viewModelFactory DSL, ListAdapter를 쓰고 ViewModel 테스트 5개를 추가했습니다. 미완성이던 `singlenetwork/`는 지웠습니다.
+- 검증: 새로 클론한 상태에서 6개 프로젝트 모두 assembleDebug와 testDebugUnitTest가 성공했습니다. 01~05는 에뮬레이터에서 직접 실행했고, 결과는 각 README §4에 있습니다.
+- 에뮬레이터 함정: 이 Automotive 이미지는 HOME을 눌러도 앱이 multi-window로 보여 onStop이 안 불립니다. 다른 Activity로 가려야 STOPPED가 됩니다. 구성 변경 재현은 `adb shell cmd uimode night yes`로 합니다.
+- **확인하지 못한 것**: 05의 repeatOnLifecycle 수집 중단(기기), Loading 상태 화면 캡처(테스트로만 확인).
+
+### 다음 (Phase 3)
+- 07 MVVM 패턴화, 08 Kotlin Flow 적용(LiveData → StateFlow). PRD §6 참고.
+- `phase-0/cleanup`은 push하지 않았고 `phase-1/aidl`은 PR #1로 열려 있습니다. `phase-2/existing-examples`는 아직 로컬에만 있습니다.
