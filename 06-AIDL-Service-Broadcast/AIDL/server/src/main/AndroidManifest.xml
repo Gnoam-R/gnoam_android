@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.AIDL">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            exported="true"  : 다른 앱(client)이 bind 할 수 있다.
+            permission       : bind 하려는 앱은 이 권한을 가지고 있어야 한다(없으면 SecurityException).
+            intent-filter    : 클라이언트는 이 action + setPackage() 로 명시적 Intent 를 만든다.
+        -->
+        <service
+            android:name=".IMyAidlService"
+            android:exported="true"
+            android:permission="com.roh.aidl.permission.BIND_CALCULATOR">
+            <intent-filter>
+                <action android:name="com.roh.aidl.action.BIND_CALCULATOR" />
+            </intent-filter>
+        </service>
+    </application>
+
+</manifest>

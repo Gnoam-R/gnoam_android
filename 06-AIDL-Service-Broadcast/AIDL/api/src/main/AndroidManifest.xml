@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        서비스 bind 권한. signature 레벨이라 "같은 키로 서명된 앱"만 얻을 수 있다.
+        이 api 모듈을 server·client 가 모두 포함하므로 두 앱 모두 이 권한을 "정의"하게 된다.
+        → 설치 순서(client 먼저/server 먼저)와 상관없이 권한이 부여된다. (README '이슈 사항' 참고)
+    -->
+    <permission
+        android:name="com.roh.aidl.permission.BIND_CALCULATOR"
+        android:protectionLevel="signature" />
+</manifest>
