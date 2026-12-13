@@ -44,6 +44,36 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             />
+        <TextView
+            android:id="@+id/tv_length"
+            android:layout_width="300dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center_horizontal"
+            android:text="length: -" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/bt_post_burst"
+            android:text="postValue 3번 연속 (백그라운드)"
+            android:layout_width="300dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/bt_set_burst"
+            android:text="setValue 3번 연속 (메인)"
+            android:layout_width="300dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            />
+
+        <TextView
+            android:id="@+id/tv_log"
+            android:layout_width="300dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginTop="16dp" />
     </LinearLayout>
 
 
