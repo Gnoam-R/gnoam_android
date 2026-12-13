@@ -39,6 +39,12 @@
 - 에뮬레이터 함정: 이 Automotive 이미지는 HOME을 눌러도 앱이 multi-window로 보여 onStop이 안 불립니다. 다른 Activity로 가려야 STOPPED가 됩니다. 구성 변경 재현은 `adb shell cmd uimode night yes`로 합니다.
 - **확인하지 못한 것**: 05의 repeatOnLifecycle 수집 중단(기기), Loading 상태 화면 캡처(테스트로만 확인).
 
+### Phase 2 보강 — README 단계별 가이드화 (2026-12-13, 같은 브랜치)
+- 01~05 README를 AIDL README처럼 "§0 작업 순서 표 + 파일 트리 → Step마다 📁 파일 경로·코드·✅ 확인 → 생성 파일(ViewBinding, Room `_Impl`) → 스크린샷" 형식으로 다시 썼습니다. 06에는 실행 스크린샷을 추가했습니다.
+- 스크린샷은 `NN/docs/images/`에 있습니다. 찍는 법: voicecompanion 오버레이를 `am force-stop --user 10 com.example.voicecompanion`으로 끄고, `wm density 320`(크기는 그대로. `wm size`를 바꾸면 차량 UI가 화면을 차지함)으로 키운 뒤, 앱 노드 영역만 잘라 900px로 줄입니다. 끝나면 `wm density reset`.
+- 01에서 새로 확인: 백그라운드 `setText`로 예외가 난 뒤에는 catch해도 레이아웃 요청이 멈춰 화면 갱신이 망가집니다(README Step 5).
+- 확인하지 못한 것: 04/05의 Loading 화면(응답이 빨라 캡처 못 함), 02 취소 화면(로그가 넘쳐 잘림, 텍스트 결과만 기록).
+
 ### 다음 (Phase 3)
 - 07 MVVM 패턴화, 08 Kotlin Flow 적용(LiveData → StateFlow). PRD §6 참고.
 - `phase-0/cleanup`은 push하지 않았고 `phase-1/aidl`은 PR #1로 열려 있습니다. `phase-2/existing-examples`는 아직 로컬에만 있습니다.

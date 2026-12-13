@@ -2,6 +2,30 @@
 
 > 값을 여러 번 비동기로 내보내는 스트림입니다. 네트워크와 DB 호출을 Flow로 감싸고 연산자로 조합한 뒤, 화면에는 `StateFlow` 하나만 노출합니다.
 
+![처음 화면](docs/images/00-idle.png)
+
+## 0. 이 예제에서 하는 작업
+
+| 순서 | 작업 | 파일 |
+|---|---|---|
+| 1 | KSP·ViewBinding 켜기, Retrofit·Room·lifecycle·테스트 의존성, INTERNET 권한 | `app/build.gradle.kts`, `AndroidManifest.xml` |
+| 2 | 네트워크 데이터 소스를 cold Flow로 | `api/ApiService.kt`, `api/ApiHelper(Impl).kt`, `api/RetrofitBuilder.kt` |
+| 3 | Room(suspend DAO) 데이터 소스를 cold Flow로, 빌드해서 `_Impl` 생성 확인 | `data/local/` |
+| 4 | 화면 상태 `UiState` (sealed interface)와 Entity↔API 변환 | `ui/UiState.kt`, `ui/Mappers.kt` |
+| 5 | ViewModel: 연산자(map/zip/flatMapConcat)로 예제 5개 조합 | `ui/FlowExamplesViewModel.kt` |
+| 6 | 공통 처리: `onStart`(Loading), `catch`(Error), 이전 요청 취소 | `ui/FlowExamplesViewModel.kt` |
+| 7 | `viewModelFactory` DSL로 Factory | `ui/FlowExamplesViewModel.kt` (companion) |
+| 8 | 화면: 버튼 6개 + `repeatOnLifecycle`로 수집 + `ListAdapter` | `MainActivity.kt`, `ui/ApiUserAdapter.kt`, `res/layout/` |
+| 9 | 가상 시간으로 ViewModel 테스트 | `FlowExamplesViewModelTest.kt` |
+
+```
+05-Kotlin-Flow/app/src/main/java/com/gnoam/kotlin_flow/
+├── MainActivity.kt                       ← 버튼 → viewModel.loadXxx(), uiState 수집해서 render
+├── api/        ApiService · ApiUser · RetrofitBuilder · ApiHelper · ApiHelperImpl
+├── data/local/ entity/User · UserDao · AppDatabase · DatabaseBuilder · DatabaseHelper(Impl)
+└── ui/         UiState · Mappers · FlowExamplesViewModel · ApiUserAdapter
+```
+
 ## 1. 개념
 
 | | cold Flow (`flow {}`) | hot `StateFlow` |
@@ -41,14 +65,41 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 ```
+```kotlin
+android { buildFeatures { viewBinding = true } }
+```
+📁 `app/src/main/AndroidManifest.xml`
 ```xml
 <uses-permission android:name="android.permission.INTERNET" />
+```
+
+빌드(`./gradlew assembleDebug`)하면 다음 파일이 생성됩니다. Room DAO가 `suspend`이므로 생성된 `getAll`은 `Continuation`을 받는 형태가 됩니다.
+```
+app/build/generated/data_binding_base_class_source_out/debug/out/com/gnoam/kotlin_flow/databinding/ActivityMainBinding.java
+app/build/generated/data_binding_base_class_source_out/debug/out/com/gnoam/kotlin_flow/databinding/ItemLayoutBinding.java
+app/build/generated/ksp/debug/java/com/gnoam/kotlin_flow/data/local/AppDatabase_Impl.java
+app/build/generated/ksp/debug/java/com/gnoam/kotlin_flow/data/local/UserDao_Impl.java
+```
+```java
+public final class UserDao_Impl implements UserDao {
+    ... return "INSERT OR REPLACE INTO `User` (`id`,`name`,`email`,`avatar`) VALUES (?,?,?,?)";
+    public Object getAll(final Continuation<? super List<User>> $completion) {
+        final String _sql = "SELECT * FROM user"; ...
+    }
+}
 ```
 
 ## 3. 구현 단계
 
 ### Step 1. 데이터 소스를 cold Flow로
+📁 `api/ApiHelperImpl.kt`, `data/local/UserDao.kt`, `data/local/DatabaseHelperImpl.kt`
 ```kotlin
+@Dao interface UserDao {
+    @Query("SELECT * FROM user") suspend fun getAll(): List<User>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(users: List<User>)
+    @Query("DELETE FROM user") suspend fun deleteAll()
+}
+
 class ApiHelperImpl(private val apiService: ApiService) : ApiHelper {
     override fun getUsers() = flow { emit(apiService.getUsers()) }   // Retrofit suspend
 }
@@ -59,6 +110,7 @@ class DatabaseHelperImpl(private val db: AppDatabase) : DatabaseHelper {
 DAO를 `suspend`로 만들면 Room이 자체 쿼리 스레드에서 실행합니다. 그래서 [04](../04-ViewModel-Factory)처럼 `flowOn(IO)`를 붙이지 않아도 됩니다.
 
 ### Step 2. 화면 상태를 sealed interface로
+📁 `ui/UiState.kt`
 ```kotlin
 sealed interface UiState {
     data object Idle : UiState
@@ -69,6 +121,7 @@ sealed interface UiState {
 ```
 
 ### Step 3. ViewModel: 연산자 조합
+📁 `ui/FlowExamplesViewModel.kt`
 ```kotlin
 fun loadSingle() = run(apiHelper.getUsers().map { UiState.Success(it, "network: users") })
 
@@ -92,6 +145,7 @@ fun loadWithRoomCache() = run(
 ```
 
 ### Step 4. 공통 처리: Loading, Error, 이전 요청 취소
+📁 `ui/FlowExamplesViewModel.kt`
 ```kotlin
 private val _uiState = MutableStateFlow<UiState>(UiState.Idle)
 val uiState: StateFlow<UiState> = _uiState.asStateFlow()
@@ -108,6 +162,7 @@ private fun run(source: Flow<UiState>) {
 ```
 
 ### Step 5. Factory: `viewModelFactory` DSL
+📁 `ui/FlowExamplesViewModel.kt` (companion object), `MainActivity.kt`
 ```kotlin
 val Factory = viewModelFactory {
     initializer {
@@ -122,6 +177,7 @@ viewModel = ViewModelProvider(this, FlowExamplesViewModel.Factory)[FlowExamplesV
 [04](../04-ViewModel-Factory)의 `isAssignableFrom` 분기 대신, `CreationExtras`에서 Application을 꺼냅니다.
 
 ### Step 6. 화면: `repeatOnLifecycle`로 수집
+📁 `MainActivity.kt`, `ui/ApiUserAdapter.kt`, `res/layout/activity_main.xml`(버튼 `bt_single`·`bt_parallel`·`bt_series`·`bt_room`·`bt_clear`·`bt_error`, `tv_state`, `progressBar`, `recyclerView`)
 ```kotlin
 lifecycleScope.launch {
     repeatOnLifecycle(Lifecycle.State.STARTED) {    // onStop에서 수집 취소, onStart에서 다시 수집
@@ -132,6 +188,7 @@ lifecycleScope.launch {
 목록은 `ListAdapter` + `DiffUtil`이 그립니다. `submitList`만 부르면 바뀐 항목만 갱신합니다.
 
 ### Step 7. 테스트: 가상 시간으로 동시/순차 확인
+📁 `app/src/test/java/com/gnoam/kotlin_flow/FlowExamplesViewModelTest.kt`
 ```kotlin
 @Test fun `zip 은 두 요청을 동시에 실행해 1초, series 는 차례로 실행해 2초`() = runTest(dispatcher) {
     vm.loadParallel(); advanceUntilIdle(); assertEquals(1_000L, currentTime - t0)
@@ -152,6 +209,19 @@ lifecycleScope.launch {
 | clear db → room | `Success: 100명 (network → DB 저장)` |
 | room 한 번 더 | `Success: 100명 (DB 캐시)` |
 | error | `Error: HTTP 404` |
+
+| single | zip | series |
+|---|---|---|
+| ![single](docs/images/01-single.png) | ![zip](docs/images/02-zip.png) | ![series](docs/images/03-series.png) |
+
+| clear db → room (network) | room 한 번 더 (DB 캐시) | error |
+|---|---|---|
+| ![room network](docs/images/04-room-network.png) | ![room cache](docs/images/05-room-cache.png) | ![error](docs/images/06-error.png) |
+
+실행 명령:
+```bash
+cd 05-Kotlin-Flow && ./gradlew installDebug testDebugUnitTest
+```
 
 단위 테스트: `FlowExamplesViewModelTest` 5개 통과.
 - Idle → Loading → Success
