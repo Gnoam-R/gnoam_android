@@ -3,16 +3,12 @@ package com.gnoam.handler
 import android.annotation.SuppressLint
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
-<<<<<<< Updated upstream
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.Message
 import android.util.Log
 import android.widget.TextView
-=======
-import android.os.Looper
->>>>>>> Stashed changes
 
 class MainActivity : AppCompatActivity() {
 
@@ -21,7 +17,6 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-<<<<<<< Updated upstream
         val mTextView = findViewById<TextView>(R.id.tv_main)
 
 //         test1
@@ -35,6 +30,7 @@ class MainActivity : AppCompatActivity() {
         // test2
         /*
         val eThread = HandlerThread("myThread")
+        eThread.start() // start() 전에는 looper가 null
         val mLooper = eThread.looper
 
         val mHandler2 = Handler(mLooper)
@@ -56,9 +52,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
         test_Handler3(mHandler3, mTextView)
-=======
-        Looper.
->>>>>>> Stashed changes
     }
 }
 
