@@ -106,8 +106,18 @@ class UserViewModelTest {
         vm.refresh(fail = true); passTime(3 * 1_000 + 2 * 500) // 재시도 2번까지 모두 실패
         assertEquals(UserUiState.Error("불러오지 못했습니다: boom"), vm.uiState.value)
 
-        vm.refresh(); passTime(1_000)
+        vm.refresh(); runCurrent()
+        assertEquals(UserUiState.Loading, vm.uiState.value)
+        passTime(1_000)
         assertEquals(UserUiState.Success(listOf(a, b)), vm.uiState.value)
+    }
+
+    @Test
+    fun `실패는 그 요청에만 적용되고, 이어서 검색하면 성공한다`() = runTest {
+        openScreen()
+        vm.refresh(fail = true); passTime(3 * 1_000 + 2 * 500)
+        vm.setQuery("b"); passTime(300 + 1_000)
+        assertEquals(UserUiState.Success(listOf(b)), vm.uiState.value)
     }
 
     @Test

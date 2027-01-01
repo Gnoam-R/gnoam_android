@@ -34,8 +34,14 @@ import java.io.IOException
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class UserViewModel(private val repository: UserRepository) : ViewModel() {
 
-    /** data class 로 만들면 안 된다. StateFlow 는 같은 값을 무시하므로 새로고침을 두 번 눌러도 한 번만 동작한다. */
-    private class Request(val fail: Boolean)
+    /**
+     * 새로고침 한 번. data class 로 만들면 안 된다. StateFlow 는 같은 값을 무시하므로
+     * 초기값과 같은 Request(fail = false) 를 넣는 첫 새로고침부터 무시된다.
+     */
+    private class Request(private var fail: Boolean) {
+        /** StateFlow 는 마지막 값을 계속 들고 있다. 한 번 쓰고 지우지 않으면 이후 검색도 모두 실패한다. */
+        fun takeFail() = fail.also { fail = false }
+    }
 
     private val query = MutableStateFlow("")
     private val request = MutableStateFlow(Request(fail = false))
@@ -45,7 +51,7 @@ class UserViewModel(private val repository: UserRepository) : ViewModel() {
             // 입력이 300ms 멈추면 검색한다. 검색어를 비웠을 때는(처음 포함) 기다리지 않는다
             query.debounce { if (it.isEmpty()) 0L else 300L }.distinctUntilChanged(),
             request,
-        ) { query, request -> loadUsers(query, request.fail) }
+        ) { query, request -> loadUsers(query, request.takeFail()) }
             .flatMapLatest { it } // 새 입력이 오면 진행 중이던 요청을 취소하고 갈아탄다
             .stateIn(
                 scope = viewModelScope,

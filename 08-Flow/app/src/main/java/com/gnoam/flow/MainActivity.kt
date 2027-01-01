@@ -8,7 +8,6 @@ import android.widget.EditText
 import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -16,6 +15,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
 /**
@@ -76,7 +76,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMessage(text: String) {
         Log.d(TAG, "메시지 표시: $text")
-        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+        Snackbar.make(listUsers, text, Snackbar.LENGTH_SHORT).show()
     }
 
     companion object {
