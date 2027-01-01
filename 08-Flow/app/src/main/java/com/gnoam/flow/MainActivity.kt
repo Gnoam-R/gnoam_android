@@ -9,10 +9,14 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 
 /**
- * [리팩터링 후] View 는 두 가지만 한다: 이벤트를 ViewModel 에 넘기고, 받은 상태를 그린다.
+ * View 는 두 가지만 한다: 이벤트를 ViewModel 에 넘기고, 받은 상태를 그린다.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -42,8 +46,12 @@ class MainActivity : AppCompatActivity() {
             if (state is UserUiState.Success) viewModel.toggleFavorite(state.users[position].id)
         }
 
-        // 상태: ViewModel → View. 재생성된 Activity 도 STARTED 가 되면 마지막 상태를 받는다(observe 하는 줄에서 바로 그려지는 것은 아니다).
-        viewModel.uiState.observe(this, ::render)
+        // 상태: ViewModel → View. StateFlow 는 생명주기를 모르므로 STARTED 동안만 수집하게 직접 감싼다.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.collect(::render)
+            }
+        }
     }
 
     private fun render(state: UserUiState) {

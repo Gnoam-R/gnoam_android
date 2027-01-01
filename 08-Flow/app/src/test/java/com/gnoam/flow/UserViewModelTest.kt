@@ -1,6 +1,5 @@
 package com.gnoam.flow
 
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.gnoam.flow.data.User
 import com.gnoam.flow.data.UserApi
 import com.gnoam.flow.data.UserRepository
@@ -16,16 +15,12 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 
-/** 에뮬레이터 없이 화면 로직을 검증한다. 리팩터링 전에는 로직이 Activity 안에 있어 이렇게 할 수 없었다. */
+/** StateFlow 는 순수 Kotlin 이라 LiveData 때 필요하던 InstantTaskExecutorRule 이 없다. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class UserViewModelTest {
-
-    @get:Rule
-    val instantTaskExecutorRule = InstantTaskExecutorRule() // LiveData 를 메인 Looper 없이 쓴다
 
     private val api = object : UserApi {
         var finished = 0

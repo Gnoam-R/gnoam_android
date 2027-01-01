@@ -1,7 +1,5 @@
 package com.gnoam.flow
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -9,6 +7,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gnoam.flow.data.FakeUserApi
 import com.gnoam.flow.data.UserRepository
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -18,8 +19,8 @@ import java.io.IOException
  */
 class UserViewModel(private val repository: UserRepository) : ViewModel() {
 
-    private val _uiState = MutableLiveData<UserUiState>()
-    val uiState: LiveData<UserUiState> = _uiState // 밖에서는 읽기만 한다
+    private val _uiState = MutableStateFlow<UserUiState>(UserUiState.Loading) // 초기값이 꼭 필요하다
+    val uiState: StateFlow<UserUiState> = _uiState.asStateFlow() // 밖에서는 읽기만 한다
 
     private var loadJob: Job? = null
 
