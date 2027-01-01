@@ -2,23 +2,17 @@ package com.gnoam.mvvm
 
 import android.os.Bundle
 import android.util.Log
-import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
-import com.gnoam.mvvm.data.FakeUserApi
-import com.gnoam.mvvm.data.User
-import com.gnoam.mvvm.data.UserRepository
-import kotlinx.coroutines.launch
-import java.io.IOException
+import androidx.core.view.isVisible
+import androidx.lifecycle.ViewModelProvider
 
 /**
- * [중간 단계] 데이터 요청과 즐겨찾기 규칙은 Repository 로 옮겼다.
- * 하지만 상태를 Activity 가 들고 있어서 재생성되면 여전히 사라진다.
+ * [리팩터링 후] View 는 두 가지만 한다: 이벤트를 ViewModel 에 넘기고, 받은 상태를 그린다.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -27,14 +21,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var listUsers: ListView
     private lateinit var adapter: ArrayAdapter<String>
 
-    // 화면 상태가 Activity 필드에 흩어져 있다. Activity 가 재생성되면 모두 사라진다.
-    private val repository = UserRepository(FakeUserApi())
-    private var users: List<User> = emptyList()
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        Log.d(TAG, "onCreate Activity@${hashCode()}")
 
         progress = findViewById(R.id.progress)
         tvError = findViewById(R.id.tv_error)
@@ -42,38 +31,33 @@ class MainActivity : AppCompatActivity() {
         adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1)
         listUsers.adapter = adapter
 
-        findViewById<Button>(R.id.bt_refresh).setOnClickListener { load(fail = false) }
-        findViewById<Button>(R.id.bt_refresh_fail).setOnClickListener { load(fail = true) }
+        val viewModel = ViewModelProvider(this, UserViewModel.Factory)[UserViewModel::class.java]
+        Log.d(TAG, "onCreate Activity@${hashCode()} ViewModel@${viewModel.hashCode()}")
+
+        // 이벤트: View → ViewModel
+        findViewById<Button>(R.id.bt_refresh).setOnClickListener { viewModel.load() }
+        findViewById<Button>(R.id.bt_refresh_fail).setOnClickListener { viewModel.load(fail = true) }
         listUsers.setOnItemClickListener { _, _, position, _ ->
-            users = repository.toggleFavorite(users[position].id)
-            showUsers()
+            val state = viewModel.uiState.value
+            if (state is UserUiState.Success) viewModel.toggleFavorite(state.users[position].id)
         }
 
-        load(fail = false)
+        // 상태: ViewModel → View. 재생성된 Activity 가 observe 하면 마지막 상태를 바로 받는다.
+        viewModel.uiState.observe(this, ::render)
     }
 
-    private fun load(fail: Boolean) {
-        // 보이고 숨기는 조합을 호출하는 곳마다 직접 맞춰야 한다. 한 줄 빠뜨리면 로딩과 에러가 같이 보인다.
-        progress.visibility = View.VISIBLE
-        tvError.visibility = View.GONE
-        listUsers.visibility = View.GONE
-        lifecycleScope.launch {
-            try {
-                users = repository.loadUsers(fail)
-                progress.visibility = View.GONE
-                listUsers.visibility = View.VISIBLE
-                showUsers()
-            } catch (e: IOException) {
-                progress.visibility = View.GONE
-                tvError.visibility = View.VISIBLE
-                tvError.text = "불러오지 못했습니다: ${e.message}"
+    private fun render(state: UserUiState) {
+        progress.isVisible = state is UserUiState.Loading
+        tvError.isVisible = state is UserUiState.Error
+        listUsers.isVisible = state is UserUiState.Success
+        when (state) {
+            UserUiState.Loading -> Unit
+            is UserUiState.Error -> tvError.text = state.message
+            is UserUiState.Success -> {
+                adapter.clear()
+                adapter.addAll(state.users.map { if (it.isFavorite) "★ ${it.name}" else "☆ ${it.name}" })
             }
         }
-    }
-
-    private fun showUsers() {
-        adapter.clear()
-        adapter.addAll(users.map { if (it.isFavorite) "★ ${it.name}" else "☆ ${it.name}" })
     }
 
     companion object {
