@@ -4,11 +4,13 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -39,8 +41,9 @@ class MainActivity : AppCompatActivity() {
         Log.d(TAG, "onCreate Activity@${hashCode()} ViewModel@${viewModel.hashCode()}")
 
         // 이벤트: View → ViewModel
-        findViewById<Button>(R.id.bt_refresh).setOnClickListener { viewModel.load() }
-        findViewById<Button>(R.id.bt_refresh_fail).setOnClickListener { viewModel.load(fail = true) }
+        findViewById<Button>(R.id.bt_refresh).setOnClickListener { viewModel.refresh() }
+        findViewById<Button>(R.id.bt_refresh_fail).setOnClickListener { viewModel.refresh(fail = true) }
+        findViewById<EditText>(R.id.et_query).doAfterTextChanged { viewModel.setQuery(it.toString()) }
         listUsers.setOnItemClickListener { _, _, position, _ ->
             val state = viewModel.uiState.value
             if (state is UserUiState.Success) viewModel.toggleFavorite(state.users[position].id)

@@ -6,44 +6,68 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gnoam.flow.data.FakeUserApi
 import com.gnoam.flow.data.UserRepository
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import java.io.IOException
 
 /**
- * 화면 상태를 들고 있고, 화면의 이벤트를 받아 상태를 바꾼다.
- * View 나 Activity(Activity Context 포함)를 참조하지 않는다. 참조하면 재생성 뒤 옛 Activity 가 누수된다.
+ * 입력(검색어, 새로고침)도 Flow 로 두고, 화면 상태를 "입력에서 계산되는 값"으로 선언한다.
+ * 상태를 직접 바꾸는 코드(_uiState.value = ...)와 요청을 취소하는 코드(loadJob?.cancel())가 없다.
  */
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class UserViewModel(private val repository: UserRepository) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<UserUiState>(UserUiState.Loading) // 초기값이 꼭 필요하다
-    val uiState: StateFlow<UserUiState> = _uiState.asStateFlow() // 밖에서는 읽기만 한다
+    /** data class 로 만들면 안 된다. StateFlow 는 같은 값을 무시하므로 새로고침을 두 번 눌러도 한 번만 동작한다. */
+    private class Request(val fail: Boolean)
 
-    private var loadJob: Job? = null
+    private val query = MutableStateFlow("")
+    private val request = MutableStateFlow(Request(fail = false))
 
-    init {
-        load()
-    }
+    val uiState: StateFlow<UserUiState> =
+        combine(
+            // 입력이 300ms 멈추면 검색한다. 검색어를 비웠을 때는(처음 포함) 기다리지 않는다
+            query.debounce { if (it.isEmpty()) 0L else 300L }.distinctUntilChanged(),
+            request,
+        ) { query, request -> loadUsers(query, request.fail) }
+            .flatMapLatest { it } // 새 입력이 오면 진행 중이던 요청을 취소하고 갈아탄다
+            .stateIn(
+                scope = viewModelScope,
+                // 화면이 사라지고 5초가 지나면 수집을 멈춘다. 재생성은 보통 그보다 빨라 요청이 이어진다
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = UserUiState.Loading,
+            )
 
-    fun load(fail: Boolean = false) {
-        loadJob?.cancel() // 연달아 누르면 마지막 요청만 남긴다
-        _uiState.value = UserUiState.Loading
-        loadJob = viewModelScope.launch {
-            _uiState.value = try {
-                UserUiState.Success(repository.loadUsers(fail))
-            } catch (e: IOException) { // Exception 으로 잡으면 취소(CancellationException)까지 에러로 표시된다
-                UserUiState.Error("불러오지 못했습니다: ${e.message}")
+    /** catch 는 요청 하나 안에 둔다. 바깥(flatMapLatest 뒤)에 두면 한 번 실패한 뒤 전체 흐름이 끝나 새로고침이 먹지 않는다. */
+    private fun loadUsers(query: String, fail: Boolean): Flow<UserUiState> =
+        repository.users(query, fail)
+            .map<_, UserUiState> { UserUiState.Success(it) }
+            .onStart { emit(UserUiState.Loading) }
+            .catch { e ->
+                if (e !is IOException) throw e // 예상한 실패만 화면에 보인다. 버그는 숨기지 않는다
+                emit(UserUiState.Error("불러오지 못했습니다: ${e.message}"))
             }
-        }
+
+    fun setQuery(text: String) {
+        query.value = text.trim()
     }
 
-    fun toggleFavorite(id: Int) {
-        if (_uiState.value !is UserUiState.Success) return
-        _uiState.value = UserUiState.Success(repository.toggleFavorite(id))
+    fun refresh(fail: Boolean = false) {
+        request.value = Request(fail)
     }
+
+    fun toggleFavorite(id: Int) = repository.toggleFavorite(id)
 
     companion object {
         val Factory = viewModelFactory {

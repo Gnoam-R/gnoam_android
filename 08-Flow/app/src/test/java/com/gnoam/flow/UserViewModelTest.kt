@@ -5,11 +5,15 @@ import com.gnoam.flow.data.UserApi
 import com.gnoam.flow.data.UserRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -23,14 +27,20 @@ import java.io.IOException
 class UserViewModelTest {
 
     private val api = object : UserApi {
-        var finished = 0
-        override suspend fun fetchUsers(fail: Boolean): List<User> {
+        val started = mutableListOf<String>()
+        val finished = mutableListOf<String>()
+        override suspend fun fetchUsers(query: String, fail: Boolean): List<User> {
+            started += query
             delay(1_000)
-            finished++
+            finished += query
             if (fail) throw IOException("boom")
-            return listOf(User(1, "a"), User(2, "b"))
+            return listOf(User(1, "a"), User(2, "b")).filter { query in it.name }
         }
     }
+    private val vm by lazy { UserViewModel(UserRepository(api)) }
+
+    private val a = User(1, "a")
+    private val b = User(2, "b")
 
     @Before
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher()) // viewModelScope 가 쓰는 Main 을 교체
@@ -38,58 +48,96 @@ class UserViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = UserViewModel(UserRepository(api))
+    /** 화면 역할. WhileSubscribed 라서 수집자가 없으면 아무 일도 일어나지 않는다. */
+    private fun TestScope.openScreen(): Job =
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
 
-    @Test
-    fun `만들어지면 Loading 이었다가 Success 가 된다`() = runTest {
-        val vm = viewModel()
-        assertEquals(UserUiState.Loading, vm.uiState.value)
-
-        advanceUntilIdle()
-        assertEquals(UserUiState.Success(listOf(User(1, "a"), User(2, "b"))), vm.uiState.value)
+    private fun TestScope.passTime(millis: Long) {
+        advanceTimeBy(millis)
+        runCurrent()
     }
 
     @Test
-    fun `실패하면 Error 가 되고 다시 불러오면 회복한다`() = runTest {
-        val vm = viewModel()
-        vm.load(fail = true)
-        advanceUntilIdle()
+    fun `수집자가 없으면 요청하지 않고, 수집하면 Loading 뒤 Success 가 된다`() = runTest {
+        vm
+        passTime(2_000)
+        assertEquals(emptyList<String>(), api.started)
+
+        openScreen()
+        runCurrent()
+        assertEquals(UserUiState.Loading, vm.uiState.value)
+        passTime(1_000)
+        assertEquals(UserUiState.Success(listOf(a, b)), vm.uiState.value)
+    }
+
+    @Test
+    fun `빠르게 입력하면 마지막 검색어로 한 번만 요청한다 - debounce`() = runTest {
+        openScreen()
+        passTime(1_000)
+
+        vm.setQuery("x"); passTime(100)
+        vm.setQuery("xb"); passTime(100)
+        vm.setQuery("b"); passTime(299)
+        assertEquals(listOf(""), api.started)
+
+        passTime(1)
+        assertEquals(listOf("", "b"), api.started)
+        passTime(1_000)
+        assertEquals(UserUiState.Success(listOf(b)), vm.uiState.value)
+    }
+
+    @Test
+    fun `요청 중에 검색어가 바뀌면 앞 요청은 취소된다 - flatMapLatest`() = runTest {
+        openScreen()
+        passTime(1_000)
+
+        vm.setQuery("a"); passTime(300 + 500) // "a" 요청이 절반쯤 진행됨
+        vm.setQuery("b"); passTime(300 + 1_000)
+
+        assertEquals(listOf("", "a", "b"), api.started)
+        assertEquals(listOf("", "b"), api.finished)
+        assertEquals(UserUiState.Success(listOf(b)), vm.uiState.value)
+    }
+
+    @Test
+    fun `실패한 뒤에도 흐름이 살아 있어 새로고침하면 회복한다`() = runTest {
+        openScreen()
+        vm.refresh(fail = true); passTime(1_000)
         assertEquals(UserUiState.Error("불러오지 못했습니다: boom"), vm.uiState.value)
 
-        vm.load()
-        assertEquals(UserUiState.Loading, vm.uiState.value)
-        advanceUntilIdle()
-        assertEquals(UserUiState.Success(listOf(User(1, "a"), User(2, "b"))), vm.uiState.value)
+        vm.refresh(); passTime(1_000)
+        assertEquals(UserUiState.Success(listOf(a, b)), vm.uiState.value)
     }
 
     @Test
-    fun `즐겨찾기를 누르면 그 항목만 바뀐 새 Success 가 나온다`() = runTest {
-        val vm = viewModel()
-        advanceUntilIdle()
-        vm.toggleFavorite(2)
-        assertEquals(UserUiState.Success(listOf(User(1, "a"), User(2, "b", isFavorite = true))), vm.uiState.value)
+    fun `같은 새로고침을 두 번 눌러도 매번 요청한다`() = runTest {
+        openScreen()
+        passTime(1_000)
+        vm.refresh(); passTime(1_000)
+        vm.refresh(); passTime(1_000)
+        assertEquals(3, api.finished.size)
     }
 
     @Test
-    fun `불러오는 중에 온 즐겨찾기 이벤트는 무시한다`() = runTest {
-        val vm = viewModel()
-        vm.toggleFavorite(1)
-        assertEquals(UserUiState.Loading, vm.uiState.value)
-
-        advanceUntilIdle() // Repository 에도 반영되지 않았어야 한다
-        assertEquals(UserUiState.Success(listOf(User(1, "a"), User(2, "b"))), vm.uiState.value)
+    fun `즐겨찾기를 누르면 재요청 없이 상태만 바뀐다`() = runTest {
+        openScreen()
+        passTime(1_000)
+        vm.toggleFavorite(2); runCurrent()
+        assertEquals(UserUiState.Success(listOf(a, b.copy(isFavorite = true))), vm.uiState.value)
+        assertEquals(1, api.started.size)
     }
 
     @Test
-    fun `연달아 불러오면 앞 요청은 취소되고 마지막 요청만 끝난다`() = runTest {
-        val vm = viewModel() // 첫 요청
-        advanceTimeBy(500)
-        vm.load(fail = true) // 두 번째 요청
-        advanceTimeBy(600)   // 첫 요청이 살아 있었다면 끝났을 시각
-        assertEquals(UserUiState.Loading, vm.uiState.value)
+    fun `화면이 5초 안에 돌아오면 재요청하지 않고, 넘으면 다시 요청한다 - WhileSubscribed`() = runTest {
+        val first = openScreen()
+        passTime(1_000)
 
-        advanceUntilIdle()
-        assertEquals(1, api.finished)
-        assertEquals(UserUiState.Error("불러오지 못했습니다: boom"), vm.uiState.value)
+        first.cancel(); passTime(4_999)
+        val second = openScreen(); passTime(1_000)
+        assertEquals(1, api.started.size)
+
+        second.cancel(); passTime(5_001)
+        openScreen(); passTime(1_000)
+        assertEquals(2, api.started.size)
     }
 }

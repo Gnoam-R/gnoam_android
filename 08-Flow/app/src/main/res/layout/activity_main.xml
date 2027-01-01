@@ -32,6 +32,16 @@
                 android:text="실패하는 요청" />
         </LinearLayout>
 
+        <EditText
+            android:id="@+id/et_query"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="이름 검색"
+            android:imeOptions="flagNoExtractUi"
+            android:importantForAutofill="no"
+            android:inputType="textNoSuggestions"
+            android:maxLines="1" />
+
         <ProgressBar
             android:id="@+id/progress"
             android:layout_width="wrap_content"
