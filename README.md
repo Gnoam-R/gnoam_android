@@ -13,7 +13,7 @@
 | 04 | ViewModel Factory (+ Retrofit/Room) | [04-ViewModel-Factory](04-ViewModel-Factory) | ✅ 완료 |
 | 05 | Kotlin Flow (+ Retrofit/Room) | [05-Kotlin-Flow](05-Kotlin-Flow) | ✅ 완료 |
 | 06 | AIDL · Bound Service · BroadcastReceiver | [06-AIDL-Service-Broadcast](06-AIDL-Service-Broadcast) | ✅ 완료 |
-| 07 | MVVM 패턴화 | — | 예정 |
+| 07 | MVVM 패턴화 (Activity 하나 → ViewModel · Repository) | [07-MVVM](07-MVVM) | ✅ 완료 |
 | 08 | Kotlin Flow 적용 (LiveData → StateFlow) | — | 예정 |
 | 19 | BLE — Peripheral · Central · GATT | [19-BLE](19-BLE) | ✅ 완료 |
 | 25 | Android Automotive 차량 속성 (CarPropertyManager, 주행 중 UX 제한) | [25-Car-Property](25-Car-Property) | ✅ 완료 |
@@ -42,7 +42,7 @@
 cd 01-Handler-Looper && ./gradlew assembleDebug
 ```
 
-단위 테스트(02~05, 19, 25):
+단위 테스트(02~05, 07, 19, 25):
 
 ```bash
 cd 05-Kotlin-Flow && ./gradlew testDebugUnitTest

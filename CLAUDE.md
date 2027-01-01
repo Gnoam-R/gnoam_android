@@ -66,5 +66,12 @@
 
 - PR #4(phase-4/car-property)는 2026-12-13 main에 머지했습니다.
 
+### Phase 5 — 07 MVVM (2027-01-01, 브랜치 `phase-5/mvvm`, main 위)
+- 07-MVVM: 같은 사용자 목록 화면을 커밋으로 나눠 리팩터링. `a8d42bb` Activity에 모두 → `a2a2ed4` Repository → `7a2dfd6` ViewModel + sealed `UserUiState`(LiveData) → `97ca8d8` 테스트. README가 이 해시를 가리키므로 **squash·rebase하지 말고 merge commit으로** 머지합니다.
+- 네트워크 대신 `FakeUserApi`(1.5초 지연, 실패 가능)를 써서 로딩·실패를 재현합니다. 단위 테스트 7개(Repository 2, ViewModel 5).
+- 검증: 세 단계 APK에 같은 시나리오 실행. 요청 횟수 7 / 7 / 3, ★와 에러 화면은 3단계에서만 재생성 뒤 유지. Repository만 분리한 2단계는 1단계와 결과가 같음.
+- 별도 리뷰에서 1단계의 겹친 요청 버그(목록과 에러가 함께 보임)를 찾아 재현했고, README에 MVVM으로 바꾸는 이유로 넣었습니다.
+- **확인하지 못한 것**: 프로세스 종료 뒤 복원, API 35 edge-to-edge, 실제 회전(다크 모드 전환으로 대신함).
+
 ### 다음
-- 07 MVVM, 08 Flow, 21 Binder 심화, 20 BLE 보안. PRD §6 참고.
+- 08 Flow(07의 LiveData → StateFlow), 21 Binder 심화, 20 BLE 보안. PRD §6 참고.
