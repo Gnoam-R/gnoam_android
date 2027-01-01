@@ -1,10 +1,13 @@
 package com.gnoam.flow.data
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.retry
 import kotlinx.coroutines.flow.update
+import java.io.IOException
 
 class UserRepository(private val api: UserApi) {
 
@@ -17,6 +20,8 @@ class UserRepository(private val api: UserApi) {
      */
     fun users(query: String, fail: Boolean = false): Flow<List<User>> =
         flow { emit(api.fetchUsers(query, fail)) }
+            // 0.5초 쉬고 두 번까지 다시 수집한다(= 다시 요청). 그래도 실패하면 예외가 아래로 내려간다
+            .retry(2) { e -> (e is IOException).also { if (it) delay(500) } }
             .combine(favoriteIds) { users, ids -> users.map { it.copy(isFavorite = it.id in ids) } }
 
     fun toggleFavorite(id: Int) {

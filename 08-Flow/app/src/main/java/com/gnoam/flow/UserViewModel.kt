@@ -5,13 +5,17 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gnoam.flow.data.FakeUserApi
+import com.gnoam.flow.data.User
 import com.gnoam.flow.data.UserRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -20,6 +24,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.io.IOException
 
 /**
@@ -49,6 +54,13 @@ class UserViewModel(private val repository: UserRepository) : ViewModel() {
                 initialValue = UserUiState.Loading,
             )
 
+    /**
+     * 한 번만 보여 줄 메시지. replay = 0 이라 나중에 온 수집자에게 다시 주지 않는다(재생성 뒤 또 뜨지 않음).
+     * 대신 수집자가 없을 때 보낸 메시지는 사라진다. 잃으면 안 되는 정보는 uiState 에 담아야 한다.
+     */
+    private val _messages = MutableSharedFlow<String>()
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+
     /** catch 는 요청 하나 안에 둔다. 바깥(flatMapLatest 뒤)에 두면 한 번 실패한 뒤 전체 흐름이 끝나 새로고침이 먹지 않는다. */
     private fun loadUsers(query: String, fail: Boolean): Flow<UserUiState> =
         repository.users(query, fail)
@@ -67,7 +79,12 @@ class UserViewModel(private val repository: UserRepository) : ViewModel() {
         request.value = Request(fail)
     }
 
-    fun toggleFavorite(id: Int) = repository.toggleFavorite(id)
+    fun toggleFavorite(user: User) {
+        repository.toggleFavorite(user.id)
+        viewModelScope.launch {
+            _messages.emit("${user.name} 즐겨찾기 " + if (user.isFavorite) "해제" else "추가")
+        }
+    }
 
     companion object {
         val Factory = viewModelFactory {

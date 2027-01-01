@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -102,7 +103,7 @@ class UserViewModelTest {
     @Test
     fun `실패한 뒤에도 흐름이 살아 있어 새로고침하면 회복한다`() = runTest {
         openScreen()
-        vm.refresh(fail = true); passTime(1_000)
+        vm.refresh(fail = true); passTime(3 * 1_000 + 2 * 500) // 재시도 2번까지 모두 실패
         assertEquals(UserUiState.Error("불러오지 못했습니다: boom"), vm.uiState.value)
 
         vm.refresh(); passTime(1_000)
@@ -122,9 +123,25 @@ class UserViewModelTest {
     fun `즐겨찾기를 누르면 재요청 없이 상태만 바뀐다`() = runTest {
         openScreen()
         passTime(1_000)
-        vm.toggleFavorite(2); runCurrent()
+        vm.toggleFavorite(b); runCurrent()
         assertEquals(UserUiState.Success(listOf(a, b.copy(isFavorite = true))), vm.uiState.value)
         assertEquals(1, api.started.size)
+    }
+
+    @Test
+    fun `메시지는 수집 중인 화면에만 한 번 전달되고, 다시 열린 화면에는 오지 않는다 - SharedFlow`() = runTest {
+        val first = mutableListOf<String>()
+        val second = mutableListOf<String>()
+        val firstScreen = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.messages.toList(first) }
+        vm.toggleFavorite(a); runCurrent()
+        firstScreen.cancel()
+
+        vm.toggleFavorite(b); runCurrent() // 수집자가 없어 사라진다
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.messages.toList(second) }
+        runCurrent()
+
+        assertEquals(listOf("a 즐겨찾기 추가"), first)
+        assertEquals(emptyList<String>(), second)
     }
 
     @Test

@@ -8,6 +8,7 @@ import android.widget.EditText
 import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -46,13 +47,15 @@ class MainActivity : AppCompatActivity() {
         findViewById<EditText>(R.id.et_query).doAfterTextChanged { viewModel.setQuery(it.toString()) }
         listUsers.setOnItemClickListener { _, _, position, _ ->
             val state = viewModel.uiState.value
-            if (state is UserUiState.Success) viewModel.toggleFavorite(state.users[position].id)
+            if (state is UserUiState.Success) viewModel.toggleFavorite(state.users[position])
         }
 
         // 상태: ViewModel → View. StateFlow 는 생명주기를 모르므로 STARTED 동안만 수집하게 직접 감싼다.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.collect(::render)
+                // collect 는 끝나지 않는다. 이어서 쓰면 두 번째 collect 에 닿지 못하므로 각각 launch 한다
+                launch { viewModel.uiState.collect(::render) }
+                launch { viewModel.messages.collect(::showMessage) }
             }
         }
     }
@@ -69,6 +72,11 @@ class MainActivity : AppCompatActivity() {
                 adapter.addAll(state.users.map { if (it.isFavorite) "★ ${it.name}" else "☆ ${it.name}" })
             }
         }
+    }
+
+    private fun showMessage(text: String) {
+        Log.d(TAG, "메시지 표시: $text")
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
     }
 
     companion object {

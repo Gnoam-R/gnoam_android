@@ -11,14 +11,17 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UserRepositoryTest {
 
     private val api = object : UserApi {
         var calls = 0
+        var failures = 0 // 처음 몇 번을 실패시킬지
         override suspend fun fetchUsers(query: String, fail: Boolean): List<User> {
             calls++
+            if (calls <= failures) throw IOException("boom $calls")
             return listOf(User(1, "a"), User(2, "b"))
         }
     }
@@ -43,5 +46,20 @@ class UserRepositoryTest {
 
         assertEquals(listOf(false, true, false), seen.map { it[1].isFavorite })
         assertEquals(1, api.calls)
+    }
+
+    @Test
+    fun `두 번 실패해도 세 번째에 성공하면 호출한 쪽은 실패를 모른다 - retry`() = runTest {
+        api.failures = 2
+        assertEquals(2, repository.users("").first().size)
+        assertEquals(3, api.calls)
+    }
+
+    @Test
+    fun `세 번 모두 실패하면 예외가 전달된다`() = runTest {
+        api.failures = 3
+        val error = runCatching { repository.users("").first() }.exceptionOrNull()
+        assertEquals("boom 3", (error as IOException).message)
+        assertEquals(3, api.calls)
     }
 }
