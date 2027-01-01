@@ -168,7 +168,7 @@ gnoam_android/
 | # | 주제 | 핵심 내용 | 선행 |
 |---|---|---|---|
 | 07 ★ | **MVVM 패턴화** ✅ | View-ViewModel-Repository로 나누기, `UiState` sealed class, 단방향 데이터 흐름. **같은 화면을 "Activity에 모두 넣은 버전 → MVVM 버전"으로 리팩터링한 전후 비교**(커밋을 나눠 diff로 보여줌) | 04 |
-| 08 ★ | **Kotlin Flow 적용** | cold/hot, `StateFlow`·`SharedFlow`, `stateIn`/`shareIn`, `repeatOnLifecycle`로 수집, 연산자(map/filter/combine/flatMapLatest/debounce), 예외 처리(`catch`/`retry`). **07의 LiveData를 StateFlow로 바꾸는 마이그레이션** | 05, 07 |
+| 08 ★ | **Kotlin Flow 적용** ✅ | cold/hot, `StateFlow`·`SharedFlow`, `stateIn`/`shareIn`, `repeatOnLifecycle`로 수집, 연산자(map/filter/combine/flatMapLatest/debounce), 예외 처리(`catch`/`retry`). **07의 LiveData를 StateFlow로 바꾸는 마이그레이션** | 05, 07 |
 | 09 | Flow 테스트 | `kotlinx-coroutines-test`, `runTest`, Turbine으로 ViewModel 단위 테스트 | 08 |
 | 10 | Hilt DI | 04의 수동 Factory를 Hilt로 교체한 전후 비교 | 07 |
 | 11 | Room + Flow | DAO가 `Flow`를 반환, Repository에서 single source of truth | 08 |
