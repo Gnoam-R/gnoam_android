@@ -73,5 +73,14 @@
 - 별도 리뷰에서 1단계의 겹친 요청 버그(목록과 에러가 함께 보임)를 찾아 재현했고, README에 MVVM으로 바꾸는 이유로 넣었습니다.
 - **확인하지 못한 것**: 프로세스 종료 뒤 복원, API 35 edge-to-edge, 실제 회전(다크 모드 전환으로 대신함).
 
+- PR #5(phase-5/mvvm)는 2027-01-01 main에 머지했습니다.
+
+### Phase 6 — 08 Flow (2027-01-01, 브랜치 `phase-6/flow`, main 위)
+- 08-Flow: 07을 복사해 커밋으로 나눠 전환. `3950cbe` 출발점 → `d9226e1` StateFlow + repeatOnLifecycle → `9094061` 검색(debounce·combine·flatMapLatest·stateIn) → `da56ab1` retry·SharedFlow. README가 이 해시를 가리키므로 **merge commit으로** 머지합니다. 단위 테스트 13개(Repository 4, ViewModel 9).
+- 별도 리뷰에서 "실패하는 요청" 뒤의 검색이 모두 실패하는 버그(StateFlow에 마지막 `Request`가 남음)를 찾아 테스트로 재현하고 고쳤습니다.
+- 검증 방법: 다른 Activity(`am start -a android.settings.SETTINGS`)로 가리면 앱이 STOPPED가 됩니다. 이 상태에서 `am kill --user 10 <pkg>`로 프로세스 종료 복원을 재현합니다(07에서 못 했던 것). 2초 가림은 재요청 없음, 7초는 재요청.
+- 함정: `wm density 320`에서는 앱 창이 하단 차량 바보다 62px 아래까지 내려가 Snackbar 같은 하단 UI가 가려집니다. 하단 UI는 원래 밀도(160)에서 확인합니다. Toast는 이 이미지 화면에 보이지 않았습니다.
+- **확인하지 못한 것**: 실제 네트워크, API 35 edge-to-edge.
+
 ### 다음
-- 08 Flow(07의 LiveData → StateFlow), 21 Binder 심화, 20 BLE 보안. PRD §6 참고.
+- 09 Flow 테스트(Turbine), 10 Hilt, 11 Room + Flow, 21 Binder 심화, 20 BLE 보안. PRD §6 참고.
