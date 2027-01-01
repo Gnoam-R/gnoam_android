@@ -10,12 +10,15 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.delay
+import com.gnoam.mvvm.data.FakeUserApi
+import com.gnoam.mvvm.data.User
+import com.gnoam.mvvm.data.UserRepository
 import kotlinx.coroutines.launch
 import java.io.IOException
 
 /**
- * [리팩터링 전] 데이터 요청, 상태 보관, 즐겨찾기 규칙, 화면 그리기를 Activity 하나가 모두 한다.
+ * [중간 단계] 데이터 요청과 즐겨찾기 규칙은 Repository 로 옮겼다.
+ * 하지만 상태를 Activity 가 들고 있어서 재생성되면 여전히 사라진다.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -25,8 +28,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: ArrayAdapter<String>
 
     // 화면 상태가 Activity 필드에 흩어져 있다. Activity 가 재생성되면 모두 사라진다.
-    private var users: List<Pair<Int, String>> = emptyList()
-    private val favoriteIds = mutableSetOf<Int>()
+    private val repository = UserRepository(FakeUserApi())
+    private var users: List<User> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,8 +45,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.bt_refresh).setOnClickListener { load(fail = false) }
         findViewById<Button>(R.id.bt_refresh_fail).setOnClickListener { load(fail = true) }
         listUsers.setOnItemClickListener { _, _, position, _ ->
-            val id = users[position].first
-            if (!favoriteIds.add(id)) favoriteIds.remove(id)
+            users = repository.toggleFavorite(users[position].id)
             showUsers()
         }
 
@@ -57,7 +59,7 @@ class MainActivity : AppCompatActivity() {
         listUsers.visibility = View.GONE
         lifecycleScope.launch {
             try {
-                users = fetchUsers(fail)
+                users = repository.loadUsers(fail)
                 progress.visibility = View.GONE
                 listUsers.visibility = View.VISIBLE
                 showUsers()
@@ -71,16 +73,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showUsers() {
         adapter.clear()
-        adapter.addAll(users.map { (id, name) -> if (id in favoriteIds) "★ $name" else "☆ $name" })
-    }
-
-    /** 네트워크 요청을 흉내 낸다. */
-    private suspend fun fetchUsers(fail: Boolean): List<Pair<Int, String>> {
-        Log.d(TAG, "fetchUsers 요청 시작")
-        delay(1_500)
-        if (fail) throw IOException("서버 응답 없음")
-        Log.d(TAG, "fetchUsers 응답")
-        return listOf(1 to "김하늘", 2 to "이바다", 3 to "박구름", 4 to "최나무")
+        adapter.addAll(users.map { if (it.isFavorite) "★ ${it.name}" else "☆ ${it.name}" })
     }
 
     companion object {
