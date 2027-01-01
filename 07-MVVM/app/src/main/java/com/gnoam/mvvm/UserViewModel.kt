@@ -14,7 +14,7 @@ import java.io.IOException
 
 /**
  * 화면 상태를 들고 있고, 화면의 이벤트를 받아 상태를 바꾼다.
- * View, Activity, Context 를 참조하지 않는다(참조하면 재생성 뒤 옛 Activity 가 누수된다).
+ * View 나 Activity(Activity Context 포함)를 참조하지 않는다. 참조하면 재생성 뒤 옛 Activity 가 누수된다.
  */
 class UserViewModel(private val repository: UserRepository) : ViewModel() {
 

@@ -80,6 +80,9 @@ class UserViewModelTest {
         val vm = viewModel()
         vm.toggleFavorite(1)
         assertEquals(UserUiState.Loading, vm.uiState.value)
+
+        advanceUntilIdle() // Repository 에도 반영되지 않았어야 한다
+        assertEquals(UserUiState.Success(listOf(User(1, "a"), User(2, "b"))), vm.uiState.value)
     }
 
     @Test

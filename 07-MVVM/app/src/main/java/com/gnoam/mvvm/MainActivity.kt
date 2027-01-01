@@ -42,7 +42,7 @@ class MainActivity : AppCompatActivity() {
             if (state is UserUiState.Success) viewModel.toggleFavorite(state.users[position].id)
         }
 
-        // 상태: ViewModel → View. 재생성된 Activity 가 observe 하면 마지막 상태를 바로 받는다.
+        // 상태: ViewModel → View. 재생성된 Activity 도 STARTED 가 되면 마지막 상태를 받는다(observe 하는 줄에서 바로 그려지는 것은 아니다).
         viewModel.uiState.observe(this, ::render)
     }
 
