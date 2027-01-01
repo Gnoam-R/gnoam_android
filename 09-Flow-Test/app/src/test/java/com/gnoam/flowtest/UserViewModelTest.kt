@@ -19,7 +19,8 @@ import org.junit.Test
 
 /**
  * test { } 블록이 화면 역할을 한다. 블록이 열려 있는 동안만 수집하므로 WhileSubscribed 도 그대로 시험할 수 있다.
- * 블록이 끝날 때 확인하지 않은 값이 남아 있으면 실패한다. 그래서 "더 나온 상태"도 잡힌다.
+ * 블록이 끝날 때까지 도착한 값 중 확인하지 않은 것이 있으면 실패한다. 그 뒤에 올 값은 보지 못하므로,
+ * "더는 없다"가 중요하면 delay 로 시간을 보낸 뒤 expectNoEvents 로 확인한다.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class UserViewModelTest {
@@ -54,8 +55,23 @@ class UserViewModelTest {
             assertEquals(Loading, awaitItem())
             assertEquals(300, currentTime - typedAt) // 입력이 멈추고 300ms 뒤에야 시작
             assertEquals(Success(listOf(B)), awaitItem())
+            delay(2_000)
+            expectNoEvents()
         }
         assertEquals(listOf("", "b"), api.started)
+    }
+
+    @Test
+    fun `검색어를 비우면 기다리지 않고 바로 요청한다`() = runTest {
+        vm.uiState.test {
+            skipItems(2)
+            vm.setQuery("b"); skipItems(2)
+            val clearedAt = currentTime
+            vm.setQuery("")
+            assertEquals(Loading, awaitItem())
+            assertEquals(0, currentTime - clearedAt)
+            assertEquals(Success(listOf(A, B)), awaitItem())
+        }
     }
 
     @Test
@@ -100,12 +116,14 @@ class UserViewModelTest {
     fun `실패한 뒤에도 흐름이 살아 있어 새로고침하거나 검색하면 회복한다`() = runTest {
         vm.uiState.test {
             skipItems(2)
-            vm.refresh(fail = true); skipItems(2)
+            vm.refresh(fail = true); skipItems(1)
+            assertEquals(Error("불러오지 못했습니다: boom"), awaitItem())
             vm.refresh()
             assertEquals(Loading, awaitItem())
             assertEquals(Success(listOf(A, B)), awaitItem())
 
-            vm.refresh(fail = true); skipItems(2)
+            vm.refresh(fail = true); skipItems(1)
+            assertEquals(Error("불러오지 못했습니다: boom"), awaitItem())
             vm.setQuery("b")
             assertEquals(Loading, awaitItem())
             assertEquals(Success(listOf(B)), awaitItem())

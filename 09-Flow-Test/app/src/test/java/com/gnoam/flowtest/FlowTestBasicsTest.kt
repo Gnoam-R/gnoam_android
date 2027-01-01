@@ -61,7 +61,8 @@ class FlowTestBasicsTest {
     }
 
     @Test
-    fun `Turbine 은 Unconfined 로 수집해 중간 값도 받는다`() = runTest {
+    fun `Turbine 은 Unconfined 로 수집해 테스트가 넣은 중간 값도 받는다`() = runTest {
+        // 위쪽 Flow 에서 이미 합쳐져 사라진 값까지 되살리지는 못한다
         val state = MutableStateFlow(0)
         state.test {
             state.value = 1
@@ -71,7 +72,7 @@ class FlowTestBasicsTest {
     }
 
     @Test
-    fun `SharedFlow 는 수집을 시작한 뒤에 보낸 값만 온다`() = runTest {
+    fun `SharedFlow(replay = 0) 는 수집을 시작한 뒤에 보낸 값만 온다`() = runTest {
         val events = MutableSharedFlow<String>()
         events.emit("먼저")
         turbineScope {

@@ -5,6 +5,7 @@ import com.gnoam.flowtest.FakeApi.Companion.A
 import com.gnoam.flowtest.FakeApi.Companion.B
 import com.gnoam.flowtest.data.UserRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -23,10 +24,7 @@ class UserRepositoryTest {
         val users = repository.users("")
         assertEquals(0, api.started.size)
         repeat(2) {
-            users.test {
-                assertEquals(listOf(A, B), awaitItem())
-                cancel() // favoriteIds 가 hot 이라 이 Flow 는 스스로 끝나지 않는다
-            }
+            users.test { assertEquals(listOf(A, B), awaitItem()) } // 끝나지 않는 Flow 지만 블록이 끝나면 수집이 취소된다
         }
         assertEquals(2, api.started.size)
     }
@@ -48,9 +46,11 @@ class UserRepositoryTest {
         api.failures = 2
         repository.users("").test {
             assertEquals(listOf(A, B), awaitItem()) // 에러가 먼저 오면 awaitItem 이 실패한다
+            assertEquals(3 * 1_000L + 2 * 500L, currentTime)
+            delay(2_000)
+            expectNoEvents()
         }
         assertEquals(3, api.started.size)
-        assertEquals(3 * 1_000L + 2 * 500L, currentTime)
     }
 
     @Test
