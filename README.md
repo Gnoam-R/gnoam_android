@@ -15,6 +15,7 @@
 | 06 | AIDL · Bound Service · BroadcastReceiver | [06-AIDL-Service-Broadcast](06-AIDL-Service-Broadcast) | ✅ 완료 |
 | 07 | MVVM 패턴화 (Activity 하나 → ViewModel · Repository) | [07-MVVM](07-MVVM) | ✅ 완료 |
 | 08 | Kotlin Flow 적용 (LiveData → StateFlow, 검색) | [08-Flow](08-Flow) | ✅ 완료 |
+| 09 | Flow 테스트 (runTest, Turbine) | [09-Flow-Test](09-Flow-Test) | ✅ 완료 |
 | 19 | BLE — Peripheral · Central · GATT | [19-BLE](19-BLE) | ✅ 완료 |
 | 25 | Android Automotive 차량 속성 (CarPropertyManager, 주행 중 UX 제한) | [25-Car-Property](25-Car-Property) | ✅ 완료 |
 | 20~27 | BLE 보안, Binder 심화, AOSP 포팅 실습 등 (25 제외) | [조사 문서](docs/research/roadmap-gaps.md) | 예정 |
@@ -42,7 +43,7 @@
 cd 01-Handler-Looper && ./gradlew assembleDebug
 ```
 
-단위 테스트(02~05, 07, 08, 19, 25):
+단위 테스트(02~05, 07~09, 19, 25):
 
 ```bash
 cd 05-Kotlin-Flow && ./gradlew testDebugUnitTest

@@ -82,5 +82,14 @@
 - 함정: `wm density 320`에서는 앱 창이 하단 차량 바보다 62px 아래까지 내려가 Snackbar 같은 하단 UI가 가려집니다. 하단 UI는 원래 밀도(160)에서 확인합니다. Toast는 이 이미지 화면에 보이지 않았습니다.
 - **확인하지 못한 것**: 실제 네트워크, API 35 edge-to-edge.
 
+- PR #6(phase-6/flow)은 2027-01-01 main에 머지했습니다.
+
+### Phase 7 — 09 Flow 테스트 (2027-01-01, 브랜치 `phase-7/flow-test`, main 위)
+- 공유 카탈로그에 Turbine 1.2.0을 추가했습니다(1.2.1은 coroutines 1.10.2를 끌어와 공통 버전 1.9.0과 어긋남).
+- 09-Flow-Test: 앱 코드는 08과 같고 테스트만 바꿈. `f2bc2d9` 출발점 → `dc02de4` Turbine → `ab32578` 보강. README가 이 해시를 가리키므로 **merge commit으로** 머지합니다. 단위 테스트 22개(Basics 7, Repository 4, ViewModel 11).
+- 검증: 앱에 버그 18개를 하나씩 넣고 두 방식을 비교했습니다. 08 방식 12개, Turbine 처음 17개, 보강 뒤 18개를 잡음. 실험 스크립트는 저장소에 넣지 않았습니다.
+- 함정: `awaitItem()`은 가상 시간을 자동으로 넘겨 늦게 시작하는 버그를 숨깁니다. 시간이 중요하면 `currentTime`으로 확인합니다.
+- **확인하지 못한 것**: 계측 테스트(`androidTest`), Turbine 1.2.1 + coroutines 1.10 조합.
+
 ### 다음
-- 09 Flow 테스트(Turbine), 10 Hilt, 11 Room + Flow, 21 Binder 심화, 20 BLE 보안. PRD §6 참고.
+- 10 Hilt, 11 Room + Flow, 21 Binder 심화, 20 BLE 보안. PRD §6 참고.
